@@ -1,0 +1,153 @@
+{
+  "info": {
+    "name": "MinskFound — веб-форма обратной связи",
+    "description": "Для локального деморежима. Запускайте по порядку в Collection Runner с cookie jar и автоматическим переходом по редиректам. Последний запрос сохраняет одно учебное обращение. Временный CSRF-токен остаётся в пределах запуска.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "demo_origin",
+      "value": "http://127.0.0.1:8001"
+    }
+  ],
+  "item": [
+    {
+      "name": "Открыть форму",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "text/html"
+          }
+        ],
+        "url": "{{demo_origin}}/feedback"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const match = pm.response.text().match(/name=\"_token\" value=\"([^\"]+)\"/);",
+              "pm.test(\"Есть CSRF\", () => pm.expect(match).to.be.ok);",
+              "if (match) pm.variables.set(\"form_csrf\",match[1]);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Отклонить короткое сообщение",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "text/html"
+          }
+        ],
+        "url": "{{demo_origin}}/feedback",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "_token",
+              "value": "{{form_csrf}}",
+              "type": "text"
+            },
+            {
+              "key": "name",
+              "value": "Демо",
+              "type": "text"
+            },
+            {
+              "key": "email",
+              "value": "demo@example.test",
+              "type": "text"
+            },
+            {
+              "key": "topic",
+              "value": "idea",
+              "type": "text"
+            },
+            {
+              "key": "message",
+              "value": "мало",
+              "type": "text"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Сервер отклонил сообщение\", () => pm.expect(pm.response.text()).to.include(\"минимум 10 символов\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Сохранить одно обращение",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "text/html"
+          }
+        ],
+        "url": "{{demo_origin}}/feedback",
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "_token",
+              "value": "{{form_csrf}}",
+              "type": "text"
+            },
+            {
+              "key": "name",
+              "value": "Демо",
+              "type": "text"
+            },
+            {
+              "key": "email",
+              "value": "demo@example.test",
+              "type": "text"
+            },
+            {
+              "key": "topic",
+              "value": "idea",
+              "type": "text"
+            },
+            {
+              "key": "message",
+              "value": "Добавьте фильтр по цвету в каталог.",
+              "type": "text"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Получено подтверждение\", () => pm.expect(pm.response.text()).to.include(\"Обращение сохранено\"));",
+              "pm.variables.unset(\"form_csrf\");"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

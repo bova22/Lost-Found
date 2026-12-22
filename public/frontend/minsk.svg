@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 310" fill="none">
+<!-- A skyline, a route and the things people carry through the city. -->
+<g fill="#fff" opacity=".8"><path d="M32 130q-1-11 17-11c3-29 42-31 50-5q21-2 22 16Z"/><path d="M402 58q3-13 22-13c4-26 39-21 41 1q14-5 19 12Z"/></g>
+<g fill="#9eaefc" opacity=".42">
+<path d="M0 310v-39h32v-54h14v-14h26v68h10V153h6v-10h8v-23h3v23h8v10h7v104h21v-66h14v-10h20v54h42v75ZM358 310V207h22v-33h19v31h11v64h12v-91l33-35h35l33 35v91h17v41Z"/>
+<path d="M114 216h33v47h-33zM343 128h12v97h-12z"/></g>
+<g stroke="#e5eaff" stroke-width="3" opacity=".85">
+<path d="M89 164v73m8-73v73m9-73v73m-65-9v28m10-28v28m10-28v28m362-76h99m-83 2 16-35 16 35 19-35 15 35-31 47-34-47-18 47h100l-16-47-16 86-17-40-18 40-16-86"/>
+</g>
+<path d="M-12 284q47-30 92-12 57 17 130-16t151 0q68 27 179-4v58H-12Z" fill="#95a7ff" opacity=".3"/>
+<path d="M0 250c108 56 48-86 106-77s37 66 8 41S44 62 175 74s113 95 226 90 107 69 44 85-54-56 12-34 51 84 106 54" stroke="#5870da" stroke-width="2.7" stroke-linecap="round" stroke-dasharray="6 9"/>
+<ellipse cx="273" cy="270" rx="157" ry="15" fill="#788fff" opacity=".28"/>
+<g stroke="#192958" stroke-linejoin="round" stroke-linecap="round" stroke-width="4.3">
+<!-- floating marker -->
+<g transform="translate(377 24) rotate(12 40 40)">
+<path d="M39 92Q4 57 4 36a35 35 0 0 1 70 0Q74 59 39 92Z" fill="#ff704b"/>
+<path d="M39 88q48-71 2-85a33 33 0 0 1 32 33q-1 22-34 52Z" fill="#df462f" stroke="none"/>
+<circle cx="39" cy="36" r="13" fill="#fff"/><path d="M14 32q1-12 14-18" stroke="#ffbea0"/>
+</g>
+<!-- key -->
+<g transform="translate(99 34) rotate(39 36 50)">
+<path d="M24 45v56l11 11 12-11V91H37V80h11V69H37V47" fill="#ffbc27"/>
+<path d="M29 56v42" stroke="#fff499" stroke-width="3"/>
+<circle cx="31" cy="30" r="26" fill="#ffcb37"/><circle cx="31" cy="24" r="8" fill="#e1e6ff"/>
+<path d="M14 32q-1-12 9-17" stroke="#fff2a1"/>
+</g>
+<!-- backpack -->
+<g transform="rotate(-8 274 158)">
+<path d="M242 70c-4-52 57-55 54 0h-16q2-36-23-21v21" fill="#354aac"/>
+<path d="M320 99c80-21 75 174 8 162l-3-21q44-14 5-112Z" fill="#223ca6"/>
+<path d="M177 158q-1-102 88-102 82 0 92 84l6 80q1 43-34 46l-133-3q-28-3-23-47Z" fill="#3153d8"/>
+<path d="M173 224v-80q4-85 77-86 77 0 78 97v74q0 36-36 37H205q-34 0-32-42Z" fill="#5177ff"/>
+<path d="M186 146q3-70 66-74 55 2 64 68" stroke="#adcaff" stroke-width="5"/>
+<path d="M180 144c2-91 131-115 139-3" stroke-width="3.5"/>
+<path d="M181 148v20" stroke="#172756" stroke-width="7"/>
+<rect x="231" y="97" width="38" height="37" rx="7" transform="rotate(45 250 115)" fill="#ffb932"/>
+<path d="M244 109v12m11-12v12"/>
+<path d="M333 191q13 6 30-2l3 44q1 23-25 27l-14 1Z" fill="#3657db"/>
+<path d="M171 180h-15l-1 49q0 24 22 23" fill="#2a48bf"/>
+<rect x="184" y="158" width="130" height="96" rx="25" fill="#3556da"/>
+<rect x="181" y="156" width="125" height="94" rx="23" fill="#668eff"/>
+<path d="M190 180q2-15 17-15h70" stroke="#bbd4ff" stroke-width="4"/>
+<path d="M183 187h122m-21 2v19"/>
+<rect x="279" y="200" width="10" height="16" rx="3" fill="#ffe479" stroke-width="3"/>
+<path d="M194 237h97" stroke="#4168ea" stroke-width="5"/>
+</g>
+<!-- smartphone -->
+<g transform="translate(330 146) rotate(19 48 60)">
+<rect x="6" y="5" width="73" height="127" rx="13" fill="#1e326e"/>
+<rect width="73" height="127" rx="13" fill="#e9f1ff"/>
+<rect x="6" y="6" width="61" height="114" rx="8" fill="#65dbc6" stroke-width="2.7"/>
+<path d="M8 75 65 21v19L8 95Zm0 26 57-55v7L8 109Z" fill="#b3f6e8" stroke="none"/>
+<path d="M24 7h25q0 7-5 7H29q-5 0-5-7Z" fill="#1a2a57"/>
+<path d="M27 112h19" stroke-width="3"/>
+</g>
+<g fill="#ffd442" stroke-width="3.4">
+<path d="M451 108q3 19 17 21-14 2-17 20-3-18-17-20 14-2 17-21ZM165 12q2 13 13 15-11 1-13 14-2-13-13-14 11-2 13-15ZM79 219q2 13 13 15-11 1-13 14-2-13-13-14 11-2 13-15Z"/>
+</g>
+<path d="M337 30l-9 13m26 2-16 8M58 67l7 11m-23 4 15 6" stroke="#4961d7"/>
+</g></svg>

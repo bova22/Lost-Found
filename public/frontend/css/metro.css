@@ -1,0 +1,70 @@
+/* Diagram and results share the same colours across both palettes. */
+.rail-moskovskaya {--rail:#236ce4}
+.rail-avtozavodskaya {--rail:#d94550}
+.rail-zelenoluzhskaya {--rail:#008665}
+[data-theme=dark] .rail-moskovskaya {--rail:#76a8ff}
+[data-theme=dark] .rail-avtozavodskaya {--rail:#ff818a}
+[data-theme=dark] .rail-zelenoluzhskaya {--rail:#47d7ac}
+.metro-head {margin:4px 0 24px}
+.metro-head h1 {margin:0 0 7px}
+.metro-controls,.metro-columns {display:grid; grid-template-columns:minmax(0,1fr) 336px; gap:20px; align-items:start}
+.metro-controls {grid-template-columns:auto 1fr 336px; align-items:center; margin-bottom:18px}
+.metro-controls #chooseStation select {background:var(--surface); padding:10px 12px}
+.legend,.legend span,.rail-label,.map-note {display:flex; align-items:center; gap:7px; font-size:14px; font-weight:600}
+.legend {justify-content:center; flex-wrap:wrap; gap:8px 18px}
+.legend span::before,.rail-label::before {content:''; display:block; width:17px; height:6px; border-radius:4px; background:var(--rail)}
+.map-panel {overflow:hidden; padding:0}
+.map-canvas {overflow:auto; overscroll-behavior-inline:contain; scrollbar-width:thin;
+    background-image:radial-gradient(var(--line) 0.8px,transparent 1px); background-size:20px 20px}
+.map-canvas:focus-visible {outline:3px solid var(--blue); outline-offset:-3px}
+.railmap {display:block; width:100%; min-width:750px}
+.stop {cursor:pointer; outline:none!important}
+.target {fill:transparent}
+.dot {fill:var(--surface); stroke:var(--rail); stroke-width:3px}
+.stop:has(.quantity) .dot {fill:var(--rail)}
+.quantity {font:700 13px var(--font); fill:var(--surface)}
+.station-label {font:600 16px var(--font); letter-spacing:-.25px; fill:var(--ink); stroke:var(--surface); stroke-width:5px; paint-order:stroke}
+.stop:is([aria-current],:hover,:focus-visible) .station-label {font-weight:750; fill:var(--rail); text-decoration:underline}
+.stop:is([aria-current],:hover,:focus-visible) .target {fill:var(--surface); stroke:var(--rail); stroke-width:2px}
+.stop[aria-current] .target {stroke:var(--ink); stroke-width:3px}
+.map-note {padding:12px 19px; background:var(--paper); justify-content:space-between; color:var(--muted); font-weight:400}
+.map-note b {color:var(--ink)}
+.station-info {padding:23px; gap:15px}
+.rail-label {color:var(--rail); margin-bottom:5px}
+.station-info h2 {font-size:26px}
+.station-info .btn {width:100%}
+.station-entry {display:grid; grid-template-columns:84px 1fr; gap:12px; align-items:center; padding-top:14px; border-top:1px solid var(--line)}
+.station-entry:hover h3 {color:var(--blue)}
+.station-entry h3 {font-size:16px; letter-spacing:-.015em; margin:4px 0}
+.station-entry .badge {font-size:12px; padding:3px 8px}
+.station-entry .hint {font-size:13px}
+.station-empty {padding:14px 0; text-align:center}
+.station-empty h3 {margin:10px 0 6px}
+.station-empty .icon {width:32px; height:32px; color:var(--blue)}
+.station-empty p {font-size:15px}
+#metro[aria-busy=true] .station-info {opacity:.65}
+@media (max-width:1180px) {
+    .metro-controls,.metro-columns {grid-template-columns:minmax(0,1fr) 300px; gap:13px}
+    .legend {grid-row:2; grid-column:1/-1; justify-content:start}
+    .station-info {padding:18px}
+    .railmap {min-width:704px}
+}
+@media (max-width:1020px) {
+    .metro-columns {grid-template-columns:100%}
+    .station-info {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:center}
+    .station-info>div {grid-column:1/-1}
+    .map-canvas {max-height:490px}
+}
+@media(max-width:700px) {
+    .metro-controls {grid-template-columns:minmax(0,1fr)}
+    .metro-head {margin-bottom:16px}
+    .metro-head p {font-size:14px}
+    .legend {grid-row:3; gap:4px 10px}
+    .legend span,.map-note {font-size:12px}
+    .legend span::before {width:10px; height:5px}
+    .map-canvas {max-height:332px}
+    .map-note {padding:10px}
+    .station-info {display:flex; align-items:stretch}
+    .station-info h2 {font-size:23px}
+    .railmap {min-width:790px}
+}

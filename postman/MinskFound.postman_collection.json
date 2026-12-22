@@ -1,0 +1,1083 @@
+{
+  "info": {
+    "_postman_id": "2c22c4d5-dc28-4ef1-8d5d-c6d72f30fdb9",
+    "name": "MinskFound API v1 — source-authored handoff",
+    "description": "PHP 8.4+, Laravel 12.71.0, Sanctum 4.3.3, MySQL 8.4. RUN ONLY folder 'Exam flow', one iteration, normal order. 'Examples' is separate cookie/session and manual recovery/profile material: never run the entire collection blindly. Main flow uses four independent stateless expiring bearer tokens, cookie jar disabled, two real uploaded items, matching, response/report/moderation/lifecycle and revocation. Import blank postman/local/demo.postman_environment.json; set demo_password only as local/current secret from your local DEMO_PASSWORD, never export it. Tokens/IDs/CSRF are captured with pm.variables only for the Runner lifetime, not saved in environment or collection. Real file src={{photo_path}}, default postman/assets/sample.png supplied by Lead; optional local photoPath alias. Read postman/README.md and docs/API.md. Examples are illustrative/redacted, not recorded HTTP results. Assertions have been authored from source; execution and final evidence must be verified by Lead. No pm.sendRequest, no skipRequest and no automatic flood/install.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {"type": "noauth"},
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "(function () {",
+          "  const name = pm.info.requestName || '';",
+          "  const code = name.split(' ')[0];",
+          "  const expected = Number(name.slice(-4, -1));",
+          "  if (!Number.isInteger(expected) || expected < 100 || expected > 599) throw new Error('Request name must end with [expected HTTP]');",
+          "  pm.variables.set('expected_status', expected);",
+          "  if (code === 'D.01') {",
+          "    ['user1_token','user2_token','moderator_token','admin_token','user1_id','user2_id','lost_item_id','found_item_id','lost_photo_id','found_photo_id','old_lost_photo_id','lost_match_id','found_match_id','response_id','retry_response_id','reverse_response_id','lost_report_id','found_report_id','repeat_report_id','csrf_token','csrf_user_id','registration_email','manual_token'].forEach(key => pm.variables.unset(key));",
+          "    pm.variables.set('run_id', pm.variables.replaceIn('{{$guid}}').split('-').join(''));",
+          "  }",
+          "  if (!pm.variables.get('run_id') || code === 'S.01') pm.variables.set('run_id', pm.variables.replaceIn('{{$guid}}').split('-').join(''));",
+          "  if (!pm.variables.get('event_date') || code === 'D.01') pm.variables.set('event_date', new Date(Date.now() - 86400000).toISOString().slice(0, 10));",
+          "  pm.variables.set('future_event_date', new Date(Date.now() + 172800000).toISOString().slice(0, 10));",
+          "  pm.variables.set('unknown_email', 'postman-unknown-' + pm.variables.get('run_id') + '@example.test');",
+          "  pm.variables.set('registration_email', 'postman-register-' + pm.variables.get('run_id') + '@example.test');",
+          "  const photoAlias = pm.variables.get('photoPath');",
+          "  if (photoAlias) pm.variables.set('photo_path', photoAlias);",
+          "  const cookieFlow = code.startsWith('S.');",
+          "  if (!cookieFlow) {",
+          "    pm.request.headers.remove('Cookie');",
+          "    pm.request.headers.remove('Referer');",
+          "    if (code !== 'X.01') pm.request.headers.remove('Origin');",
+          "  }",
+          "  pm.request.headers.upsert({key: 'Accept', value: 'application/json'});",
+          "  const text = JSON.stringify(pm.request.toJSON());",
+          "  const keys = [];",
+          "  let position = 0;",
+          "  while ((position = text.indexOf('{{', position)) >= 0) {",
+          "    const end = text.indexOf('}}', position + 2);",
+          "    if (end < 0) break;",
+          "    const key = text.slice(position + 2, end);",
+          "    if (!key.startsWith('$') && !keys.includes(key)) keys.push(key);",
+          "    position = end + 2;",
+          "  }",
+          "  keys.forEach(key => {",
+          "    const value = pm.variables.get(key);",
+          "    if (value === undefined || value === null || value === '') throw new Error('Missing local/runtime variable: ' + key + '. Start Exam flow at Reference; use a real photo file and local password, never exported secrets.');",
+          "  });",
+          "  if (pm.request.body && pm.request.body.mode === 'raw') {",
+          "    let raw = pm.request.body.raw;",
+          "    const quote = String.fromCharCode(34);",
+          "    const quotedValues = [];",
+          "    keys.forEach(key => { const template = quote + '{{' + key + '}}' + quote; if (raw.includes(template)) { const marker = quote + '__MF_QUOTED_' + quotedValues.length + '__' + quote; raw = raw.split(template).join(marker); quotedValues.push({marker: marker, value: pm.variables.get(key)}); } });",
+          "    raw = pm.variables.replaceIn(raw);",
+          "    quotedValues.forEach(entry => { const slash = String.fromCharCode(92); const json = JSON.stringify(entry.value).split('{').join(slash + 'u007b').split('}').join(slash + 'u007d'); raw = raw.split(entry.marker).join(json); });",
+          "    pm.request.body.update({mode: 'raw', raw: raw, options: {raw: {language: 'json'}}});",
+          "  }",
+          "  if (pm.request.body && pm.request.body.mode === 'formdata') {",
+          "    pm.request.body.formdata.each(part => {",
+          "      if (part.type === 'file' && typeof part.src === 'string') part.src = pm.variables.replaceIn(part.src);",
+          "      if (part.type === 'text' && typeof part.value === 'string') part.value = pm.variables.replaceIn(part.value);",
+          "    });",
+          "  }",
+          "})();"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "(function () {",
+          "  const name = pm.info.requestName || '';",
+          "  const code = name.split(' ')[0];",
+          "  const expected = Number(pm.variables.get('expected_status'));",
+          "  const status = pm.response.code;",
+          "  const url = pm.variables.replaceIn(pm.request.url.toString());",
+          "  pm.test('HTTP exactly ' + expected, () => pm.expect(status).to.eql(expected));",
+          "  if (status !== expected) return;",
+          "  if (code.startsWith('S.')) {",
+          "    const header = pm.response.headers.all().find(h => h.key.toLowerCase() === 'set-cookie' && h.value.startsWith('XSRF-TOKEN='));",
+          "    const encoded = header ? header.value.split(';')[0].slice('XSRF-TOKEN='.length) : pm.cookies.get('XSRF-TOKEN');",
+          "    if (encoded) pm.variables.set('csrf_token', decodeURIComponent(encoded));",
+          "  }",
+          "  if (status === 204) {",
+          "    pm.test('204 has no body', () => pm.expect(pm.response.text()).to.eql(''));",
+          "    if (code === 'S.01' || code === 'S.07') pm.test('Real XSRF cookie captured', () => pm.expect(pm.variables.get('csrf_token')).to.be.a('string').and.not.empty);",
+          "    if (code === 'T.07') ['user1_token','user2_token','moderator_token','admin_token','csrf_token','manual_token','lost_item_id','found_item_id','lost_photo_id','found_photo_id','old_lost_photo_id','lost_match_id','found_match_id','response_id','retry_response_id','reverse_response_id','lost_report_id','found_report_id','repeat_report_id','user1_id','user2_id'].forEach(key => pm.variables.unset(key));",
+          "    return;",
+          "  }",
+          "  const contentType = (pm.response.headers.get('Content-Type') || '').toLowerCase();",
+          "  if (status === 200 && url.includes('/api/photos/')) {",
+          "    pm.test('Photo is binary WebP with RIFF/WEBP signature', () => { pm.expect(contentType).to.include('image/webp'); const bytes = pm.response.stream; pm.expect(bytes && bytes.length).to.be.above(12); const header = Array.prototype.slice.call(bytes,0,12).map(byte => String.fromCharCode(byte)).join(''); pm.expect(header.slice(0,4)).to.eql('RIFF'); pm.expect(header.slice(8,12)).to.eql('WEBP'); });",
+          "    pm.test('Photo access is private and not cached', () => { pm.expect((pm.response.headers.get('Cache-Control') || '').toLowerCase()).to.include('private').and.include('no-store'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+          "    return;",
+          "  }",
+          "  pm.test('JSON Content-Type', () => pm.expect(contentType).to.include('application/json'));",
+          "  const body = pm.response.json();",
+          "  if (status >= 400) {",
+          "    pm.test('Safe error envelope', () => { pm.expect(body).to.have.all.keys('message','errors'); pm.expect(body.message).to.be.a('string').and.not.empty; pm.expect(body.errors).to.be.an('object').and.not.an('array'); });",
+          "    pm.test('No trace, SQL or exception fields', () => ['trace','exception','file','line','sql','bindings'].forEach(key => pm.expect(body).not.to.have.property(key)));",
+          "    if (status === 422) pm.test('Validation exposes field keys', () => pm.expect(Object.keys(body.errors).length).to.be.above(0));",
+          "    return;",
+          "  }",
+          "  pm.test('Success data envelope', () => pm.expect(body).to.have.property('data'));",
+          "  pm.test('API is private, no-store and nosniff', () => { pm.expect((pm.response.headers.get('Cache-Control') || '').toLowerCase()).to.include('private').and.include('no-store'); pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+          "  if (body.meta) pm.test('Full pagination contract: 12/page and four links', () => { pm.expect(body.data).to.be.an('array'); pm.expect(body.data.length).to.be.at.most(12); pm.expect(body.meta).to.have.all.keys('current_page','last_page','per_page','total'); pm.expect(body.meta.per_page).to.eql(12); ['current_page','last_page','total'].forEach(key => pm.expect(body.meta[key]).to.be.a('number')); pm.expect(body.links).to.have.all.keys('first','last','prev','next'); ['first','last'].forEach(key => pm.expect(body.links[key]).to.be.a('string')); ['prev','next'].forEach(key => pm.expect(body.links[key] === null || typeof body.links[key] === 'string').to.eql(true)); });",
+          "  pm.test('Resource allowlist protects contacts, paths and internal fields', () => {",
+          "    function walk(value) {",
+          "      if (!value || typeof value !== 'object') return;",
+          "      if (Array.isArray(value)) { value.forEach(walk); return; }",
+          "      ['password','password_confirmation','remember_token','email_verified_at','matching_fingerprint','active_marker','open_marker','trace','exception'].forEach(key => pm.expect(value).not.to.have.property(key));",
+          "      if (value.permissions && (value.type === 'lost' || value.type === 'found')) {",
+          "        ['user_id','category_id','district_id','metro_station_id','latitude','longitude','email','phone','telegram','contact','path','disk','original_name'].forEach(key => pm.expect(value).not.to.have.property(key));",
+          "        if (value.author) pm.expect(value.author).to.have.all.keys('id','name');",
+          "        if (value.photos) value.photos.forEach(photo => pm.expect(photo).to.have.all.keys('id','url','width','height','sort_order','is_cover'));",
+          "      }",
+          "      if (value.responder) pm.expect(value.responder).to.have.all.keys('id','name');",
+          "      if (value.reporter) pm.expect(value.reporter).to.have.all.keys('id','name');",
+          "      Object.values(value).forEach(walk);",
+          "    }",
+          "    walk(body.data);",
+          "  });",
+          "  if (url.endsWith('/api/auth/token')) {",
+          "    pm.test('Stateless expiring bearer, no session cookie', () => { pm.expect(body.data).to.have.all.keys('user','token','token_type','expires_at'); pm.expect(body.data.token_type).to.eql('Bearer'); pm.expect(body.data.token).to.be.a('string').and.not.empty; pm.expect(body.data.expires_at.endsWith('Z')).to.eql(true); const delta = Date.parse(body.data.expires_at) - Date.now(); pm.expect(delta).to.be.within(7080000,7320000); pm.expect(pm.response.headers.all().some(h => h.key.toLowerCase() === 'set-cookie')).to.eql(false); });",
+          "    const tokenKeys = {'A.01':'user1','A.02':'user2','A.03':'moderator','A.04':'admin'};",
+          "    const alias = tokenKeys[code];",
+          "    if (alias) {",
+          "      pm.test('Issued token belongs to expected alias and role', () => { pm.expect(body.data.user.email).to.eql(pm.variables.get(alias + '_email')); pm.expect(body.data.user.role).to.eql(alias === 'moderator' ? 'moderator' : (alias === 'admin' ? 'admin' : 'user')); });",
+          "      pm.variables.set(alias + '_token', body.data.token); pm.variables.set(alias + '_id', body.data.user.id);",
+          "    }",
+          "    if (code === 'X.01') { pm.variables.set('manual_token', body.data.token); pm.variables.set('manual_token_email', body.data.user.email); }",
+          "  }",
+          "  if (code === 'A.05') pm.test('Own profile matches user1 token', () => { pm.expect(body.data.id).to.eql(Number(pm.variables.get('user1_id'))); pm.expect(body.data.email).to.eql(pm.variables.get('user1_email')); });",
+          "  if (code === 'D.01') {",
+          "    pm.test('Reference metadata and real frontend limits', () => { ['categories','districts','metro_stations','item_types','item_statuses','contact_methods','resolutions','limits'].forEach(key => pm.expect(body.data).to.have.property(key)); pm.expect(body.data.limits.per_page).to.eql(12); pm.expect(body.data.limits.timezone).to.eql('Europe/Minsk'); pm.expect(body.data.limits.photos.max).to.eql(5); pm.expect(body.data.limits.photos.max_size_kb).to.eql(5120); pm.expect(body.data.limits.photos.max_pixels).to.eql(20000000); });",
+          "    [['categories','keys','category_id'],['districts','sovetskiy','district_id'],['metro_stations','ploshchad-yakuba-kolasa','metro_station_id']].forEach(([list,slug,key]) => { const row = body.data[list].find(value => value.slug === slug); pm.test('Reference slug exists: ' + slug, () => pm.expect(row).to.be.an('object')); if (row) pm.variables.set(key,row.id); });",
+          "  }",
+          "  if (code === 'I.01' || code === 'I.02' || code === 'I.11') {",
+          "    const prefix = code === 'I.02' ? 'found' : 'lost';",
+          "    pm.test('Published item has real uploaded photo and correct owner', () => { pm.expect(body.data.status).to.eql('published'); pm.expect(body.data.type).to.eql(prefix); pm.expect(body.data.author.id).to.eql(Number(pm.variables.get(prefix === 'lost' ? 'user1_id' : 'user2_id'))); pm.expect(body.data.photos).to.have.lengthOf(1); pm.expect(body.data.photos[0].is_cover).to.eql(true); pm.expect(body.data.photos[0].width).to.be.within(1,1600); pm.expect(body.data.photos[0].height).to.be.within(1,1600); });",
+          "    pm.variables.set(prefix + '_item_id',body.data.id); pm.variables.set(prefix + '_photo_id',body.data.photos[0].id);",
+          "    if (code === 'I.01') pm.variables.set('old_lost_photo_id',body.data.photos[0].id);",
+          "    if (code === 'I.11') pm.test('Photo replacement produced a different ID', () => pm.expect(body.data.photos[0].id).not.to.eql(Number(pm.variables.get('old_lost_photo_id'))));",
+          "  }",
+          "  if (code === 'I.03') pm.test('Public card exposes no private permissions', () => { pm.expect(body.data.permissions.is_owner).to.eql(false); pm.expect(body.data.permissions.can_reveal_contact).to.eql(false); });",
+          "  if (code === 'I.05') pm.test('Explicit contact returns only selected channel', () => { pm.expect(body.data).to.have.all.keys('contact_method','value'); pm.expect(body.data.contact_method).to.eql('email'); pm.expect(body.data.value).to.eql(pm.variables.get('user1_email')); });",
+          "  if (code === 'I.08') pm.test('My items includes only user1 authors', () => body.data.forEach(item => pm.expect(item.author.id).to.eql(Number(pm.variables.get('user1_id')))));",
+          "  if (code === 'I.16') pm.test('Filtered catalogue includes controlled lost and found', () => { const ids = body.data.map(item => item.id); pm.expect(ids).to.include(Number(pm.variables.get('lost_item_id'))).and.include(Number(pm.variables.get('found_item_id'))); });",
+          "  if (['M.01','M.02','M.06','M.07','L.05','L.10'].includes(code)) {",
+          "    pm.test('Matches are nonpaginated, bounded and fully explained', () => { pm.expect(body).to.have.all.keys('data'); pm.expect(body.data).to.be.an('array'); pm.expect(body.data.length).to.be.at.most(20); body.data.forEach(match => { pm.expect(match.score).to.be.within(45,100); pm.expect(match.breakdown).to.have.all.keys('category','date','place','keywords','color','brand','features'); pm.expect(match.algorithm_version).to.eql('1.0.0'); pm.expect(match.reasons).to.be.an('array'); match.reasons.forEach(reason => { pm.expect(reason).to.have.all.keys('feature','label','points','detail'); pm.expect(reason.points).to.be.above(0); }); }); });",
+          "    if (['M.01','M.02','M.07'].includes(code)) {",
+          "      const lostSource = code !== 'M.02'; const target = Number(pm.variables.get(lostSource ? 'found_item_id' : 'lost_item_id')); const match = body.data.find(value => value.candidate_item_id === target);",
+          "      pm.test('Controlled physical pair scores exactly 100, not a probability', () => { pm.expect(match).to.be.an('object'); pm.expect(match.score).to.eql(100); pm.expect(match.level).to.eql('high'); pm.expect(match.date_difference).to.eql(0); pm.expect(match.breakdown).to.eql({category:30,date:20,place:15,keywords:15,color:8,brand:7,features:5}); });",
+          "      if (match) pm.variables.set(lostSource ? 'lost_match_id' : 'found_match_id',match.id);",
+          "    }",
+          "    if (code === 'M.06') pm.test('Unchanged directed dismissal stays dismissed', () => pm.expect(body.data.some(match => match.candidate_item_id === Number(pm.variables.get('lost_item_id')))).to.eql(false));",
+          "    if (code === 'L.05' || code === 'L.10') pm.test('Closed source has no active matches', () => pm.expect(body.data).to.have.lengthOf(0));",
+          "  }",
+          "  const responseCaptures = {'P.02':'response_id','P.10':'retry_response_id','P.14':'reverse_response_id'};",
+          "  if (responseCaptures[code]) { pm.variables.set(responseCaptures[code],body.data.id); pm.test('New response is server-owned and starts new', () => { pm.expect(body.data.status).to.eql('new'); pm.expect(body.data.responder.id).to.eql(Number(pm.variables.get(code === 'P.14' ? 'user1_id' : 'user2_id'))); }); if (code === 'P.10') pm.test('Rejection permits new response ID', () => pm.expect(body.data.id).not.to.eql(Number(pm.variables.get('response_id')))); }",
+          "  const responseStates = {'P.08':'viewed','P.09':'rejected','P.11':'accepted','P.15':'viewed','P.16':'accepted'};",
+          "  if (responseStates[code]) pm.test('Owner-controlled response transition', () => pm.expect(body.data.status).to.eql(responseStates[code]));",
+          "  if (code === 'P.04' || code === 'L.17') pm.test('Outgoing responses belong only to user2', () => body.data.forEach(response => pm.expect(response.responder.id).to.eql(Number(pm.variables.get('user2_id')))));",
+          "  if (code === 'P.05') pm.test('Incoming visible items belong to user1; unavailable history stays a tombstone', () => body.data.forEach(response => { if (response.item) pm.expect(response.item.author.id).to.eql(Number(pm.variables.get('user1_id'))); else pm.expect(response.item_id).to.be.a('number').and.above(0); }));",
+          "  if (['V.01','V.02','V.06'].includes(code)) pm.test('Favorite add is idempotent', () => { pm.expect(body.data).to.have.all.keys('item_id','is_favorite'); pm.expect(body.data.item_id).to.eql(Number(pm.variables.get('lost_item_id'))); pm.expect(body.data.is_favorite).to.eql(true); });",
+          "  if (code === 'V.03') pm.test('Favorite list has one copy of controlled item', () => pm.expect(body.data.filter(item => item.id === Number(pm.variables.get('lost_item_id')))).to.have.lengthOf(1));",
+          "  const reportCaptures = {'B.01':'lost_report_id','B.05':'found_report_id','O.14':'repeat_report_id'};",
+          "  if (reportCaptures[code]) { pm.variables.set(reportCaptures[code],body.data.id); pm.test('New report starts open without moderator data', () => { pm.expect(body.data.status).to.eql('open'); pm.expect(body.data.moderator_id).to.eql(null); pm.expect(body.data.resolved_at).to.eql(null); }); }",
+          "  if (code === 'O.04') pm.test('Report resolves, item hides and actor is moderator', () => { pm.expect(body.data.status).to.eql('resolved'); pm.expect(body.data.item.status).to.eql('hidden'); pm.expect(body.data.moderator_id).to.eql(Number(pm.variables.get('moderator_id'))); });",
+          "  if (code === 'O.07') pm.test('Owner can read own hidden item', () => { pm.expect(body.data.status).to.eql('hidden'); pm.expect(body.data.permissions.is_owner).to.eql(true); pm.expect(body.data.permissions.can_edit).to.eql(false); });",
+          "  if (code === 'O.09') pm.test('Hidden item is absent from favorites', () => pm.expect(body.data.some(item => item.id === Number(pm.variables.get('lost_item_id')))).to.eql(false));",
+          "  if (code === 'O.10') pm.test('Moderator restores published visibility', () => pm.expect(body.data.status).to.eql('published'));",
+          "  if (code === 'O.13' || code === 'O.15') pm.test('Dismissed report does not hide item', () => { pm.expect(body.data.status).to.eql('dismissed'); pm.expect(body.data.item.status).to.eql('published'); });",
+          "  if (code === 'O.16') pm.test('Audit projection is explicit and safe', () => body.data.forEach(log => { pm.expect(log).to.have.all.keys('id','moderator_id','moderator','item_id','report_id','action','details','created_at'); pm.expect(log.moderator).to.have.all.keys('id','name'); pm.expect(log.details).to.be.an('object'); pm.expect(log).not.to.have.property('details_json'); }));",
+          "  if (code === 'O.17' || code === 'L.16') pm.test('Metrics are aggregates with explicit seed scope', () => { const data = body.data; ['published_lost','published_found','published_total','items_with_matches','items_with_responses','returned_count','owner_found_count','reports_total'].forEach(key => pm.expect(data[key]).to.be.a('number').and.at.least(0)); ['match_share','response_share','confirmed_report_share'].forEach(key => pm.expect(data[key]).to.be.within(0,1)); pm.expect(data.median_first_response_seconds === null || (typeof data.median_first_response_seconds === 'number' && data.median_first_response_seconds >= 0)).to.eql(true); pm.expect(data.scope).to.include('seed'); });",
+          "  if (code === 'L.01' || code === 'L.04' || code === 'L.09') pm.test('Close is explicit and final', () => { pm.expect(body.data.status).to.eql('closed'); pm.expect(body.data.resolution).to.eql(code === 'L.09' ? 'owner_found' : 'returned'); pm.expect(body.data.closed_at).to.be.a('string'); });",
+          "  if (code === 'L.17') pm.test('Soft delete retains history but never exposes deleted item', () => { const response = body.data.find(value => value.id === Number(pm.variables.get('retry_response_id'))); pm.expect(response).to.be.an('object'); pm.expect(response.item_id).to.eql(Number(pm.variables.get('lost_item_id'))); pm.expect(response.item).to.eql(null); });",
+          "  if (code === 'S.03' || code === 'S.08') { pm.test('Cookie auth returns user only, never bearer', () => { pm.expect(body.data).to.have.all.keys('id','name','email','phone','telegram','preferred_contact','role','created_at','updated_at'); pm.expect(body.data.role).to.eql('user'); pm.expect(body.data.email).to.eql(pm.variables.get(code === 'S.03' ? 'user1_email' : 'registration_email')); }); pm.variables.set('csrf_user_id',body.data.id); }",
+          "  if (code === 'S.04' || code === 'S.09') pm.test('Cookie jar authenticates the expected session', () => pm.expect(body.data.id).to.eql(Number(pm.variables.get('csrf_user_id'))));",
+          "  if (code === 'X.08' || code === 'X.09') pm.test('Forgot-password response never enumerates or exposes reset token', () => { pm.expect(body.data).to.have.all.keys('message'); pm.expect(body.data.message).to.eql('Если аккаунт с указанным email существует, на него будет отправлена инструкция по сбросу пароля.'); });",
+          "  if (code === 'X.06' || code === 'X.11') pm.test('Password changed without auto-login/token disclosure', () => pm.expect(body.data).to.have.all.keys('message'));",
+          "})();"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Exam flow",
+      "description": "The ONLY recommended default Runner folder. Stateless bearer only; disable cookie jar. Run one iteration in this exact order using local demo_password and real photo_path. Created items are soft-deleted at the end; seed records are never selected for destructive operations. Examples/session is NOT included. Runtime variables require beginning with D.01 Reference.",
+      "protocolProfileBehavior": {"disableCookies": true},
+      "item": [
+        {
+          "name": "Reference",
+          "item": [
+            {
+              "name": "D.01 Initialize run and reference IDs [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "noauth"}, "url": "{{base_url}}/api/reference-data", "description": "Initializes run_id, yesterday event_date and captures active keys/sovetskiy/ploshchad-yakuba-kolasa IDs by slug. No hardcoded database IDs. All local captures are refreshed for this run."},
+              "response": [{"name": "Reference metadata — illustrative subset", "originalRequest": {"method": "GET", "url": "{{base_url}}/api/reference-data"}, "status": "OK", "code": 200, "header": [{"key": "Content-Type", "value": "application/json"}], "body": "{\"data\":{\"categories\":[{\"id\":2,\"name\":\"Ключи\",\"slug\":\"keys\"}],\"districts\":[{\"id\":2,\"name\":\"Советский\",\"slug\":\"sovetskiy\"}],\"metro_stations\":[{\"id\":9,\"name\":\"Площадь Якуба Коласа\",\"slug\":\"ploshchad-yakuba-kolasa\",\"line\":\"moskovskaya\",\"district_id\":null}],\"item_types\":[{\"value\":\"lost\",\"label\":\"Потеряно\"},{\"value\":\"found\",\"label\":\"Найдено\"}],\"item_statuses\":[{\"value\":\"draft\",\"label\":\"Черновик\"},{\"value\":\"published\",\"label\":\"Опубликовано\"},{\"value\":\"closed\",\"label\":\"Закрыто\"},{\"value\":\"hidden\",\"label\":\"Скрыто\"}],\"contact_methods\":[{\"value\":\"email\",\"label\":\"Электронная почта\"},{\"value\":\"phone\",\"label\":\"Телефон\"},{\"value\":\"telegram\",\"label\":\"Telegram\"}],\"resolutions\":[{\"value\":\"returned\",\"label\":\"Вещь возвращена\"},{\"value\":\"owner_found\",\"label\":\"Владелец найден\"},{\"value\":\"not_found\",\"label\":\"Не найдено\"},{\"value\":\"other\",\"label\":\"Другое\"}],\"limits\":{\"timezone\":\"Europe/Minsk\",\"per_page\":12,\"title_max_length\":150,\"description_max_length\":5000,\"brand_max_length\":100,\"color_max_length\":100,\"distinctive_features_max_length\":1000,\"location_text_max_length\":255,\"search_max_length\":200,\"photos\":{\"min_published\":1,\"max\":5,\"max_size_kb\":5120,\"max_width\":6000,\"max_height\":6000,\"max_pixels\":20000000,\"thumbnail_max_dimension\":1600,\"extensions\":[\"jpeg\",\"jpg\",\"png\",\"webp\"]}}}}"}]
+            },
+            {
+              "name": "D.02 Public catalogue and pagination [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "noauth"}, "url": "{{base_url}}/api/items?type=all&sort=newest&page=1"},
+              "response": [{"name": "Empty filtered catalogue envelope", "originalRequest": {"method": "GET", "url": "{{base_url}}/api/items?type=all&sort=newest&page=1"}, "status": "OK", "code": 200, "header": [{"key": "Content-Type", "value": "application/json"}], "body": "{\"data\":[],\"meta\":{\"current_page\":1,\"last_page\":1,\"per_page\":12,\"total\":0},\"links\":{\"first\":\"{{base_url}}/api/items?type=all&sort=newest&page=1\",\"last\":\"{{base_url}}/api/items?type=all&sort=newest&page=1\",\"prev\":null,\"next\":null}}"}]
+            },
+            {
+              "name": "D.03 Invalid catalogue enum [422]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "noauth"}, "url": "{{base_url}}/api/items?type=hidden&sort=random&page=0"},
+              "response": [{"name": "Query validation", "originalRequest": {"method": "GET", "url": "{{base_url}}/api/items?type=hidden&sort=random&page=0"}, "status": "Unprocessable Entity", "code": 422, "header": [{"key": "Content-Type", "value": "application/json"}], "body": "{\"message\":\"Проверьте заполненные поля.\",\"errors\":{\"type\":[\"Выберите допустимое значение фильтра.\"],\"sort\":[\"Выберите допустимое значение фильтра.\"],\"page\":[\"Номер страницы должен быть положительным.\"]}}"}]
+            },
+            {
+              "name": "D.04 Reversed catalogue date range [422]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "noauth"}, "url": "{{base_url}}/api/items?date_from=2025-02-02&date_to=2025-02-01"},
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Auth",
+          "description": "Pure stateless credentials/PAT flow. Token TTL is 120 minutes; no web session is created. Password is local runtime input only. Four distinct principals, no role elevation from request input.",
+          "item": [
+            {
+              "name": "A.01 Issue user1 bearer [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "noauth"}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/auth/token", "body": {"mode": "raw", "raw": "{\"email\":\"{{user1_email}}\",\"password\":\"{{demo_password}}\",\"device_name\":\"postman-user1\"}", "options": {"raw": {"language": "json"}}}},
+              "response": [{"name": "Stateless bearer — token redacted", "originalRequest": {"method": "POST", "url": "{{base_url}}/api/auth/token", "body": {"mode": "raw", "raw": "{\"email\":\"{{user1_email}}\",\"password\":\"{{demo_password}}\",\"device_name\":\"postman-user1\"}"}}, "status": "OK", "code": 200, "header": [{"key": "Content-Type", "value": "application/json"}, {"key": "Cache-Control", "value": "private, no-store"}], "body": "{\"data\":{\"user\":{\"id\":1,\"name\":\"Анна (демо)\",\"email\":\"user1@example.test\",\"phone\":null,\"telegram\":null,\"preferred_contact\":\"email\",\"role\":\"user\",\"created_at\":\"2026-11-05T10:20:30.000000Z\",\"updated_at\":\"2026-11-05T10:20:30.000000Z\"},\"token\":\"<runtime-only; redacted>\",\"token_type\":\"Bearer\",\"expires_at\":\"2026-11-05T12:20:30.000000Z\"}}"}]
+            },
+            {
+              "name": "A.02 Issue user2 bearer [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "noauth"}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/auth/token", "body": {"mode": "raw", "raw": "{\"email\":\"{{user2_email}}\",\"password\":\"{{demo_password}}\",\"device_name\":\"postman-user2\"}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "A.03 Issue moderator bearer [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "noauth"}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/auth/token", "body": {"mode": "raw", "raw": "{\"email\":\"{{moderator_email}}\",\"password\":\"{{demo_password}}\",\"device_name\":\"postman-moderator\"}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "A.04 Issue admin bearer [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "noauth"}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/auth/token", "body": {"mode": "raw", "raw": "{\"email\":\"{{admin_email}}\",\"password\":\"{{demo_password}}\",\"device_name\":\"postman-admin\"}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "A.05 User1 own profile [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "url": "{{base_url}}/api/auth/me"},
+              "response": []
+            },
+            {
+              "name": "A.06 Unknown credentials do not authenticate [401]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "noauth"}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/auth/token", "body": {"mode": "raw", "raw": "{\"email\":\"{{unknown_email}}\",\"password\":\"{{demo_password}}\"}", "options": {"raw": {"language": "json"}}}},
+              "response": [{"name": "Wrong email or password", "originalRequest": {"method": "POST", "url": "{{base_url}}/api/auth/token"}, "status": "Unauthorized", "code": 401, "header": [{"key": "Content-Type", "value": "application/json"}], "body": "{\"message\":\"Неверный email или пароль.\",\"errors\":{}}"}]
+            },
+            {
+              "name": "A.07 Client role and token expiry forbidden [422]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "noauth"}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/auth/token", "body": {"mode": "raw", "raw": "{\"email\":\"{{user2_email}}\",\"password\":\"{{demo_password}}\",\"role\":\"admin\",\"abilities\":[\"*\"],\"expires_in\":999999}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "A.08 Anonymous own-profile request [401]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "noauth"}, "url": "{{base_url}}/api/auth/me"},
+              "response": [{"name": "Authentication required", "originalRequest": {"method": "GET", "url": "{{base_url}}/api/auth/me"}, "status": "Unauthorized", "code": 401, "header": [{"key": "Content-Type", "value": "application/json"}], "body": "{\"message\":\"Необходимо войти в аккаунт.\",\"errors\":{}}"}]
+            },
+            {
+              "name": "A.09 Invalid bearer is not ignored by public catalogue [401]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "not-a-real-token", "type": "string"}]}, "url": "{{base_url}}/api/items"},
+              "response": []
+            },
+            {
+              "name": "A.10 Profile role mass assignment forbidden [422]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "PATCH", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/me/profile", "body": {"mode": "raw", "raw": "{\"role\":\"admin\"}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Items",
+          "description": "Published uploads use real local bytes. Both users deliberately use identical matching fields, opposite types and five rare-feature proxy tokens. No contact value/path/owner ID is submitted. Upload PATCH is POST with _method=PATCH.",
+          "item": [
+            {
+              "name": "I.01 User1 creates published lost with real photo [201]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "url": "{{base_url}}/api/items", "body": {"mode": "formdata", "formdata": [
+                {"key": "type", "value": "lost", "type": "text"}, {"key": "status", "value": "published", "type": "text"},
+                {"key": "category_id", "value": "{{category_id}}", "type": "text"}, {"key": "district_id", "value": "{{district_id}}", "type": "text"}, {"key": "metro_station_id", "value": "{{metro_station_id}}", "type": "text"},
+                {"key": "title", "value": "Postman {{run_id}} ключи Honda", "type": "text"}, {"key": "description", "value": "Три ключа с карабином и ремешком. Контрольный сценарий {{run_id}}.", "type": "text"},
+                {"key": "brand", "value": "Honda", "type": "text"}, {"key": "color", "value": "чёрный", "type": "text"}, {"key": "distinctive_features", "value": "гравировка полосатый карабин бумажечка звездочка", "type": "text"},
+                {"key": "location_text", "value": "Рядом со станцией метро Площадь Якуба Коласа", "type": "text"}, {"key": "event_date", "value": "{{event_date}}", "type": "text"},
+                {"key": "event_time_from", "value": "10:00", "type": "text"}, {"key": "event_time_to", "value": "12:00", "type": "text"}, {"key": "contact_method", "value": "email", "type": "text"},
+                {"key": "photos[]", "type": "file", "src": "{{photo_path}}"}
+              ]}},
+              "response": [{"name": "Published ItemResource — owner projection, illustrative IDs", "originalRequest": {"method": "POST", "url": "{{base_url}}/api/items"}, "status": "Created", "code": 201, "header": [{"key": "Content-Type", "value": "application/json"}], "body": "{\"data\":{\"id\":101,\"type\":\"lost\",\"status\":\"published\",\"title\":\"Ключи Honda\",\"description\":\"Три ключа с карабином.\",\"brand\":\"Honda\",\"color\":\"чёрный\",\"distinctive_features\":\"гравировка полосатый карабин бумажечка звездочка\",\"event_date\":\"2026-11-05\",\"event_time_from\":\"10:00:00\",\"event_time_to\":\"12:00:00\",\"location_text\":\"Рядом со станцией метро Площадь Якуба Коласа\",\"contact_method\":\"email\",\"resolution\":null,\"published_at\":\"2026-11-05T10:20:30.000000Z\",\"closed_at\":null,\"created_at\":\"2026-11-05T10:20:30.000000Z\",\"updated_at\":\"2026-11-05T10:20:30.000000Z\",\"author\":{\"id\":1,\"name\":\"Анна (демо)\"},\"category\":{\"id\":2,\"name\":\"Ключи\",\"slug\":\"keys\"},\"district\":{\"id\":2,\"name\":\"Советский\",\"slug\":\"sovetskiy\"},\"metro_station\":{\"id\":9,\"name\":\"Площадь Якуба Коласа\",\"slug\":\"ploshchad-yakuba-kolasa\",\"line\":\"moskovskaya\"},\"photos\":[{\"id\":201,\"url\":\"{{base_url}}/api/photos/201\",\"width\":800,\"height\":600,\"sort_order\":0,\"is_cover\":true}],\"permissions\":{\"is_owner\":true,\"can_edit\":true,\"can_delete\":true,\"can_close\":true,\"can_view_matches\":true,\"can_respond\":false,\"can_reveal_contact\":false}}}"}]
+            },
+            {
+              "name": "I.02 User2 creates published found with real photo [201]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "url": "{{base_url}}/api/items", "body": {"mode": "formdata", "formdata": [
+                {"key": "type", "value": "found", "type": "text"}, {"key": "status", "value": "published", "type": "text"},
+                {"key": "category_id", "value": "{{category_id}}", "type": "text"}, {"key": "district_id", "value": "{{district_id}}", "type": "text"}, {"key": "metro_station_id", "value": "{{metro_station_id}}", "type": "text"},
+                {"key": "title", "value": "Postman {{run_id}} ключи Honda", "type": "text"}, {"key": "description", "value": "Три ключа с карабином и ремешком. Контрольный сценарий {{run_id}}.", "type": "text"},
+                {"key": "brand", "value": "Honda", "type": "text"}, {"key": "color", "value": "чёрный", "type": "text"}, {"key": "distinctive_features", "value": "гравировка полосатый карабин бумажечка звездочка", "type": "text"},
+                {"key": "location_text", "value": "Рядом со станцией метро Площадь Якуба Коласа", "type": "text"}, {"key": "event_date", "value": "{{event_date}}", "type": "text"},
+                {"key": "event_time_from", "value": "10:00", "type": "text"}, {"key": "event_time_to", "value": "12:00", "type": "text"}, {"key": "contact_method", "value": "email", "type": "text"},
+                {"key": "photos[]", "type": "file", "src": "{{photo_path}}"}
+              ]}},
+              "response": []
+            },
+            {
+              "name": "I.03 Anonymous published card privacy [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "noauth"}, "url": "{{base_url}}/api/items/{{lost_item_id}}"},
+              "response": []
+            },
+            {
+              "name": "I.04 Anonymous published photo is binary WebP [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "noauth"}, "url": "{{base_url}}/api/photos/{{lost_photo_id}}"},
+              "response": []
+            },
+            {
+              "name": "I.05 User2 explicitly reveals selected lost contact [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "url": "{{base_url}}/api/items/{{lost_item_id}}/contact"},
+              "response": [{"name": "Only selected contact channel", "originalRequest": {"method": "GET", "url": "{{base_url}}/api/items/{{lost_item_id}}/contact"}, "status": "OK", "code": 200, "header": [{"key": "Content-Type", "value": "application/json"}], "body": "{\"data\":{\"contact_method\":\"email\",\"value\":\"user1@example.test\"}}"}]
+            },
+            {
+              "name": "I.06 Own contact action is forbidden [403]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "url": "{{base_url}}/api/items/{{lost_item_id}}/contact"},
+              "response": []
+            },
+            {
+              "name": "I.07 Anonymous contact action [401]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "noauth"}, "url": "{{base_url}}/api/items/{{lost_item_id}}/contact"},
+              "response": []
+            },
+            {
+              "name": "I.08 User1 own published items and metadata [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "url": "{{base_url}}/api/me/items?status=published&page=1"},
+              "response": []
+            },
+            {
+              "name": "I.09 Owner JSON PATCH without files [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "PATCH", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/items/{{lost_item_id}}", "body": {"mode": "raw", "raw": "{\"event_time_from\":\"10:30\",\"event_time_to\":\"12:30\"}", "options": {"raw": {"language": "json"}}}, "description": "Time-of-day does not affect matching. Both matching field sets stay identical for the controlled score100 test."},
+              "response": []
+            },
+            {
+              "name": "I.10 User2 cannot edit user1 item [403]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "PATCH", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/items/{{lost_item_id}}", "body": {"mode": "raw", "raw": "{\"title\":\"Forbidden foreign edit\"}", "options": {"raw": {"language": "json"}}}},
+              "response": [{"name": "Author policy forbidden", "originalRequest": {"method": "PATCH", "url": "{{base_url}}/api/items/{{lost_item_id}}"}, "status": "Forbidden", "code": 403, "header": [{"key": "Content-Type", "value": "application/json"}], "body": "{\"message\":\"У вас нет прав на это действие.\",\"errors\":{}}"}]
+            },
+            {
+              "name": "I.11 Owner replaces photo via multipart method spoof [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "url": "{{base_url}}/api/items/{{lost_item_id}}", "body": {"mode": "formdata", "formdata": [{"key": "_method", "value": "PATCH", "type": "text"}, {"key": "remove_photo_ids[]", "value": "{{old_lost_photo_id}}", "type": "text"}, {"key": "photos[]", "type": "file", "src": "{{photo_path}}"}]}, "description": "Real file replacement with _method=PATCH. Final count remains1 and cover deterministic; old photo metadata removed only on success. No true multipart PATCH."},
+              "response": []
+            },
+            {
+              "name": "I.12 Removed old photo URL no longer works [404]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "noauth"}, "url": "{{base_url}}/api/photos/{{old_lost_photo_id}}"},
+              "response": []
+            },
+            {
+              "name": "I.13 Published create without photo is invalid [422]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/items", "body": {"mode": "raw", "raw": "{\"type\":\"lost\",\"status\":\"published\",\"category_id\":{{category_id}},\"district_id\":{{district_id}},\"title\":\"Invalid no photo {{run_id}}\",\"description\":\"Published must contain a real photo\",\"location_text\":\"Минск\",\"event_date\":\"{{event_date}}\",\"contact_method\":\"email\"}", "options": {"raw": {"language": "json"}}}},
+              "response": [{"name": "Published photo count validation", "originalRequest": {"method": "POST", "url": "{{base_url}}/api/items"}, "status": "Unprocessable Entity", "code": 422, "header": [{"key": "Content-Type", "value": "application/json"}], "body": "{\"message\":\"Проверьте заполненные поля.\",\"errors\":{\"photos\":[\"Опубликованное объявление должно содержать от 1 до 5 фотографий; черновик — не более 5.\"]}}"}]
+            },
+            {
+              "name": "I.14 Future event date rejected by Minsk calendar [422]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "PATCH", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/items/{{lost_item_id}}", "body": {"mode": "raw", "raw": "{\"event_date\":\"{{future_event_date}}\"}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "I.15 Real text file is not a photo [422]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "url": "{{base_url}}/api/items", "body": {"mode": "formdata", "formdata": [
+                {"key": "type", "value": "lost", "type": "text"}, {"key": "status", "value": "published", "type": "text"}, {"key": "category_id", "value": "{{category_id}}", "type": "text"}, {"key": "district_id", "value": "{{district_id}}", "type": "text"},
+                {"key": "title", "value": "Invalid photo {{run_id}}", "type": "text"}, {"key": "description", "value": "A text upload must be rejected", "type": "text"}, {"key": "location_text", "value": "Минск", "type": "text"},
+                {"key": "event_date", "value": "{{event_date}}", "type": "text"}, {"key": "contact_method", "value": "email", "type": "text"}, {"key": "photos[]", "type": "file", "src": "{{invalid_photo_path}}"}
+              ]}, "description": "Uses an actual plain text fixture. A runner file-not-found error is NOT a passing422 HTTP test."},
+              "response": []
+            },
+            {
+              "name": "I.16 Full catalogue filters query and relevance metadata [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "noauth"}, "url": "{{base_url}}/api/items?q={{run_id}}&type=all&category_id={{category_id}}&district_id={{district_id}}&metro_station_id={{metro_station_id}}&date_from={{event_date}}&date_to={{event_date}}&has_photo=1&sort=relevance&page=1", "description": "Filters AND; date bounds refer to event_date. per_page fixed12. FULLTEXT in MySQL, LIKE only in SQLite test harness."},
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Matches",
+          "item": [
+            {
+              "name": "M.01 User1 lost source finds controlled found pair [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "url": "{{base_url}}/api/items/{{lost_item_id}}/matches"},
+              "response": [{"name": "MatchResource — controlled score100, not probability", "originalRequest": {"method": "GET", "url": "{{base_url}}/api/items/{{lost_item_id}}/matches"}, "status": "OK", "code": 200, "header": [{"key": "Content-Type", "value": "application/json"}], "body": "{\"data\":[{\"id\":301,\"source_item_id\":101,\"candidate_item_id\":102,\"candidate_item\":{\"id\":102,\"type\":\"found\",\"status\":\"published\",\"title\":\"Ключи Honda\",\"description\":\"гравировка полосатый карабин бумажечка звездочка\",\"brand\":\"Honda\",\"color\":\"чёрный\",\"distinctive_features\":\"гравировка полосатый карабин бумажечка звездочка\",\"event_date\":\"2026-11-05\",\"event_time_from\":null,\"event_time_to\":null,\"location_text\":\"Рядом со станцией метро\",\"contact_method\":\"email\",\"resolution\":null,\"published_at\":\"2026-11-05T10:20:30.000000Z\",\"closed_at\":null,\"created_at\":\"2026-11-05T10:20:30.000000Z\",\"updated_at\":\"2026-11-05T10:20:30.000000Z\",\"category\":{\"id\":2,\"name\":\"Ключи\",\"slug\":\"keys\"},\"district\":{\"id\":2,\"name\":\"Советский\",\"slug\":\"sovetskiy\"},\"metro_station\":{\"id\":9,\"name\":\"Площадь Якуба Коласа\",\"slug\":\"ploshchad-yakuba-kolasa\",\"line\":\"moskovskaya\"},\"photos\":[{\"id\":202,\"url\":\"{{base_url}}/api/photos/202\",\"width\":800,\"height\":600,\"sort_order\":0,\"is_cover\":true}],\"permissions\":{\"is_owner\":false,\"can_edit\":false,\"can_delete\":false,\"can_close\":false,\"can_view_matches\":false,\"can_respond\":true,\"can_reveal_contact\":true}},\"score\":100,\"level\":\"high\",\"reasons\":[{\"feature\":\"category\",\"label\":\"Одинаковая категория\",\"points\":30,\"detail\":{\"category_id\":2}},{\"feature\":\"date\",\"label\":\"Близкие даты события\",\"points\":20,\"detail\":{\"difference_days\":0,\"found_minus_lost_days\":0,\"allowed_range\":[-7,60]}},{\"feature\":\"place\",\"label\":\"Совпадает станция метро\",\"points\":15,\"detail\":{\"basis\":\"metro_station\",\"metro_station_id\":9}},{\"feature\":\"keywords\",\"label\":\"Общие ключевые слова\",\"points\":15,\"detail\":{\"intersection\":7,\"union\":7,\"common_tokens\":[\"honda\",\"бумажечка\",\"гравировка\",\"звездочка\",\"карабин\",\"ключи\",\"полосатый\"]}},{\"feature\":\"color\",\"label\":\"Совпадает цвет\",\"points\":8,\"detail\":{\"basis\":\"exact\",\"value\":\"черный\"}},{\"feature\":\"brand\",\"label\":\"Совпадает бренд\",\"points\":7,\"detail\":{\"basis\":\"exact\",\"value\":\"honda\"}},{\"feature\":\"features\",\"label\":\"Общие отличительные признаки\",\"points\":5,\"detail\":{\"common_tokens\":[\"бумажечка\",\"гравировка\",\"звездочка\",\"карабин\",\"полосатый\"],\"matched_token_count\":5,\"points_per_token\":1,\"max_points\":5}}],\"breakdown\":{\"category\":30,\"date\":20,\"place\":15,\"keywords\":15,\"color\":8,\"brand\":7,\"features\":5},\"date_difference\":0,\"algorithm_version\":\"1.0.0\",\"calculated_at\":\"2026-11-05T10:20:30.000000Z\"}]}"}]
+            },
+            {
+              "name": "M.02 User2 found source sees reverse orientation [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "url": "{{base_url}}/api/items/{{found_item_id}}/matches"},
+              "response": []
+            },
+            {
+              "name": "M.03 User2 cannot read user1 source matches [403]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "url": "{{base_url}}/api/items/{{lost_item_id}}/matches"},
+              "response": []
+            },
+            {
+              "name": "M.04 Mismatched directed source does not bind [404]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "DELETE", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "url": "{{base_url}}/api/items/{{found_item_id}}/matches/{{lost_match_id}}"},
+              "response": []
+            },
+            {
+              "name": "M.05 User2 dismisses only found-to-lost match [204]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "DELETE", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "url": "{{base_url}}/api/items/{{found_item_id}}/matches/{{found_match_id}}"},
+              "response": [{"name": "Dismissal is no-content", "originalRequest": {"method": "DELETE", "url": "{{base_url}}/api/items/{{found_item_id}}/matches/{{found_match_id}}"}, "status": "No Content", "code": 204, "header": [], "body": ""}]
+            },
+            {
+              "name": "M.06 Recalculate preserves unchanged dismissal [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "url": "{{base_url}}/api/items/{{found_item_id}}/matches"},
+              "response": []
+            },
+            {
+              "name": "M.07 Other directed orientation remains active [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "url": "{{base_url}}/api/items/{{lost_item_id}}/matches"},
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Responses",
+          "description": "Only target item owner changes response status. New/viewed/accepted is active for duplicate guard. Rejected permits a new ID; accepted stays final/active. No own response. Accept does not auto-close item.",
+          "item": [
+            {
+              "name": "P.01 Own response forbidden [403]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/items/{{lost_item_id}}/responses", "body": {"mode": "raw", "raw": "{\"message\":\"Самоотклик должен быть запрещён.\"}", "options": {"raw": {"language": "json"}}}},
+              "response": [{"name": "No own response", "originalRequest": {"method": "POST", "url": "{{base_url}}/api/items/{{lost_item_id}}/responses"}, "status": "Forbidden", "code": 403, "header": [{"key": "Content-Type", "value": "application/json"}], "body": "{\"message\":\"У вас нет прав на это действие.\",\"errors\":{}}"}]
+            },
+            {
+              "name": "P.02 User2 responds to user1 lost [201]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/items/{{lost_item_id}}/responses", "body": {"mode": "raw", "raw": "{\"message\":\"Нашёл похожие ключи. Уточним признаки безопасно при передаче.\"}", "options": {"raw": {"language": "json"}}}},
+              "response": [{"name": "ResponseResource — safe participant projection", "originalRequest": {"method": "POST", "url": "{{base_url}}/api/items/{{lost_item_id}}/responses"}, "status": "Created", "code": 201, "header": [{"key": "Content-Type", "value": "application/json"}], "body": "{\"data\":{\"id\":401,\"item_id\":101,\"item\":{\"id\":101,\"type\":\"lost\",\"status\":\"published\",\"title\":\"Ключи Honda\",\"description\":\"Три ключа с карабином.\",\"brand\":\"Honda\",\"color\":\"чёрный\",\"distinctive_features\":\"гравировка полосатый карабин бумажечка звездочка\",\"event_date\":\"2026-11-05\",\"event_time_from\":null,\"event_time_to\":null,\"location_text\":\"Минск\",\"contact_method\":\"email\",\"resolution\":null,\"published_at\":\"2026-11-05T10:20:30.000000Z\",\"closed_at\":null,\"created_at\":\"2026-11-05T10:20:30.000000Z\",\"updated_at\":\"2026-11-05T10:20:30.000000Z\",\"author\":{\"id\":1,\"name\":\"Анна (демо)\"},\"category\":{\"id\":2,\"name\":\"Ключи\",\"slug\":\"keys\"},\"district\":{\"id\":2,\"name\":\"Советский\",\"slug\":\"sovetskiy\"},\"metro_station\":null,\"photos\":[{\"id\":201,\"url\":\"{{base_url}}/api/photos/201\",\"width\":800,\"height\":600,\"sort_order\":0,\"is_cover\":true}],\"permissions\":{\"is_owner\":false,\"can_edit\":false,\"can_delete\":false,\"can_close\":false,\"can_view_matches\":false,\"can_respond\":true,\"can_reveal_contact\":true}},\"responder\":{\"id\":2,\"name\":\"Иван (демо)\"},\"message\":\"Нашёл похожие ключи. Уточним признаки безопасно при передаче.\",\"status\":\"new\",\"created_at\":\"2026-11-05T10:20:30.000000Z\",\"updated_at\":\"2026-11-05T10:20:30.000000Z\"}}"}]
+            },
+            {
+              "name": "P.03 Duplicate active response [409]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/items/{{lost_item_id}}/responses", "body": {"mode": "raw", "raw": "{\"message\":\"Второй активный отклик не должен создаться.\"}", "options": {"raw": {"language": "json"}}}},
+              "response": [{"name": "Active duplicate conflict", "originalRequest": {"method": "POST", "url": "{{base_url}}/api/items/{{lost_item_id}}/responses"}, "status": "Conflict", "code": 409, "header": [{"key": "Content-Type", "value": "application/json"}], "body": "{\"message\":\"Действие конфликтует с текущим состоянием или уже выполнено.\",\"errors\":{}}"}]
+            },
+            {
+              "name": "P.04 User2 outgoing new responses [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "url": "{{base_url}}/api/me/responses?direction=outgoing&status=new&page=1"},
+              "response": []
+            },
+            {
+              "name": "P.05 User1 incoming new responses [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "url": "{{base_url}}/api/me/responses?direction=incoming&status=new&page=1"},
+              "response": []
+            },
+            {
+              "name": "P.06 Responder cannot change response status [403]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "PATCH", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/responses/{{response_id}}", "body": {"mode": "raw", "raw": "{\"status\":\"accepted\"}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "P.07 Empty response message is invalid [422]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/items/{{lost_item_id}}/responses", "body": {"mode": "raw", "raw": "{\"message\":\"\"}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "P.08 Target owner marks viewed [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "PATCH", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/responses/{{response_id}}", "body": {"mode": "raw", "raw": "{\"status\":\"viewed\"}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "P.09 Target owner rejects first response [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "PATCH", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/responses/{{response_id}}", "body": {"mode": "raw", "raw": "{\"status\":\"rejected\"}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "P.10 New response allowed after rejection [201]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/items/{{lost_item_id}}/responses", "body": {"mode": "raw", "raw": "{\"message\":\"Уточнил отличительные признаки, новый отклик после отклонения.\"}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "P.11 Target owner accepts retry [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "PATCH", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/responses/{{retry_response_id}}", "body": {"mode": "raw", "raw": "{\"status\":\"accepted\"}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "P.12 Accepted response is final [409]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "PATCH", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/responses/{{retry_response_id}}", "body": {"mode": "raw", "raw": "{\"status\":\"rejected\"}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "P.13 Accepted remains active for duplicate guard [409]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/items/{{lost_item_id}}/responses", "body": {"mode": "raw", "raw": "{\"message\":\"Accepted still occupies the active response slot.\"}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "P.14 User1 responds to user2 found [201]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/items/{{found_item_id}}/responses", "body": {"mode": "raw", "raw": "{\"message\":\"Похоже на мои ключи; подтвержу непубличные признаки при передаче.\"}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "P.15 Found target owner marks reverse viewed [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "PATCH", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/responses/{{reverse_response_id}}", "body": {"mode": "raw", "raw": "{\"status\":\"viewed\"}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "P.16 Found target owner accepts reverse [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "PATCH", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/responses/{{reverse_response_id}}", "body": {"mode": "raw", "raw": "{\"status\":\"accepted\"}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "P.17 Anonymous response mutation [401]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "noauth"}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/items/{{lost_item_id}}/responses", "body": {"mode": "raw", "raw": "{\"message\":\"Anonymous must not respond.\"}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Favorites",
+          "item": [
+            {
+              "name": "V.01 User2 favorites lost [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "url": "{{base_url}}/api/items/{{lost_item_id}}/favorite"},
+              "response": [{"name": "Idempotent favorite add", "originalRequest": {"method": "POST", "url": "{{base_url}}/api/items/{{lost_item_id}}/favorite"}, "status": "OK", "code": 200, "header": [{"key": "Content-Type", "value": "application/json"}], "body": "{\"data\":{\"item_id\":101,\"is_favorite\":true}}"}]
+            },
+            {
+              "name": "V.02 Repeated favorite add is idempotent [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "url": "{{base_url}}/api/items/{{lost_item_id}}/favorite"},
+              "response": []
+            },
+            {
+              "name": "V.03 Favorite list has one copy and metadata [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "url": "{{base_url}}/api/me/favorites?page=1"},
+              "response": []
+            },
+            {
+              "name": "V.04 User2 removes favorite [204]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "DELETE", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "url": "{{base_url}}/api/items/{{lost_item_id}}/favorite"},
+              "response": []
+            },
+            {
+              "name": "V.05 Repeated favorite removal is idempotent [204]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "DELETE", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "url": "{{base_url}}/api/items/{{lost_item_id}}/favorite"},
+              "response": []
+            },
+            {
+              "name": "V.06 Save again before moderation visibility test [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "url": "{{base_url}}/api/items/{{lost_item_id}}/favorite"},
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Reports",
+          "item": [
+            {
+              "name": "B.01 User2 reports lost item [201]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/items/{{lost_item_id}}/reports", "body": {"mode": "raw", "raw": "{\"reason\":\"personal_data\",\"comment\":\"Контрольный сценарий: проверить фото и скрыть публикацию.\"}", "options": {"raw": {"language": "json"}}}},
+              "response": [{"name": "ReportResource — no full reporter contact", "originalRequest": {"method": "POST", "url": "{{base_url}}/api/items/{{lost_item_id}}/reports"}, "status": "Created", "code": 201, "header": [{"key": "Content-Type", "value": "application/json"}], "body": "{\"data\":{\"id\":501,\"item_id\":101,\"item\":{\"id\":101,\"type\":\"lost\",\"status\":\"published\",\"title\":\"Ключи Honda\",\"description\":\"Три ключа с карабином.\",\"brand\":\"Honda\",\"color\":\"чёрный\",\"distinctive_features\":\"гравировка полосатый карабин бумажечка звездочка\",\"event_date\":\"2026-11-05\",\"event_time_from\":null,\"event_time_to\":null,\"location_text\":\"Минск\",\"contact_method\":\"email\",\"resolution\":null,\"published_at\":\"2026-11-05T10:20:30.000000Z\",\"closed_at\":null,\"created_at\":\"2026-11-05T10:20:30.000000Z\",\"updated_at\":\"2026-11-05T10:20:30.000000Z\",\"author\":{\"id\":1,\"name\":\"Анна (демо)\"},\"category\":{\"id\":2,\"name\":\"Ключи\",\"slug\":\"keys\"},\"district\":{\"id\":2,\"name\":\"Советский\",\"slug\":\"sovetskiy\"},\"metro_station\":null,\"photos\":[{\"id\":201,\"url\":\"{{base_url}}/api/photos/201\",\"width\":800,\"height\":600,\"sort_order\":0,\"is_cover\":true}],\"permissions\":{\"is_owner\":false,\"can_edit\":false,\"can_delete\":false,\"can_close\":false,\"can_view_matches\":false,\"can_respond\":true,\"can_reveal_contact\":true}},\"reporter\":{\"id\":2,\"name\":\"Иван (демо)\"},\"reason\":\"personal_data\",\"comment\":\"Контрольный сценарий: проверить фото и скрыть публикацию.\",\"status\":\"open\",\"moderator_id\":null,\"moderator_note\":null,\"resolved_at\":null,\"created_at\":\"2026-11-05T10:20:30.000000Z\"}}"}]
+            },
+            {
+              "name": "B.02 Duplicate open report [409]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/items/{{lost_item_id}}/reports", "body": {"mode": "raw", "raw": "{\"reason\":\"spam\",\"comment\":\"A second open report must conflict.\"}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "B.03 Invalid report reason [422]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/items/{{lost_item_id}}/reports", "body": {"mode": "raw", "raw": "{\"reason\":\"invalid_reason\",\"comment\":null}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "B.04 Anonymous report mutation [401]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "noauth"}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/items/{{lost_item_id}}/reports", "body": {"mode": "raw", "raw": "{\"reason\":\"other\",\"comment\":\"Anonymous must not report.\"}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "B.05 User1 reports found for dismissal branch [201]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/items/{{found_item_id}}/reports", "body": {"mode": "raw", "raw": "{\"reason\":\"other\",\"comment\":\"Контрольный сценарий отклонённой жалобы.\"}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Moderation",
+          "description": "Moderator/admin only. Report decision open-to-final, required moderator_note. Resolved may hide; dismissed cannot hide. Restore hidden only. Admin does not bypass author-only close/matches/response policies.",
+          "item": [
+            {
+              "name": "O.01 Ordinary user cannot list moderation reports [403]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "url": "{{base_url}}/api/moderation/reports?status=open&page=1"},
+              "response": []
+            },
+            {
+              "name": "O.02 Moderator open report queue FIFO [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{moderator_token}}", "type": "string"}]}, "url": "{{base_url}}/api/moderation/reports?status=open&page=1"},
+              "response": []
+            },
+            {
+              "name": "O.03 Dismissed decision cannot hide item [422]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "PATCH", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{moderator_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/moderation/reports/{{lost_report_id}}", "body": {"mode": "raw", "raw": "{\"status\":\"dismissed\",\"moderator_note\":\"Невалидный контрольный переход.\",\"hide_item\":true}", "options": {"raw": {"language": "json"}}}},
+              "response": [{"name": "Dismissed cannot hide validation", "originalRequest": {"method": "PATCH", "url": "{{base_url}}/api/moderation/reports/{{lost_report_id}}"}, "status": "Unprocessable Entity", "code": 422, "header": [{"key": "Content-Type", "value": "application/json"}], "body": "{\"message\":\"Проверьте заполненные поля.\",\"errors\":{\"hide_item\":[\"Отклонённая жалоба не может скрывать объявление.\"]}}"}]
+            },
+            {
+              "name": "O.04 Moderator resolves report and hides lost [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "PATCH", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{moderator_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/moderation/reports/{{lost_report_id}}", "body": {"mode": "raw", "raw": "{\"status\":\"resolved\",\"moderator_note\":\"Контрольная модерация: временно скрыто для проверки доступа к фото.\",\"hide_item\":true}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "O.05 Hidden item is not publicly readable [404]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "noauth"}, "url": "{{base_url}}/api/items/{{lost_item_id}}"},
+              "response": [{"name": "Private object existence not disclosed", "originalRequest": {"method": "GET", "url": "{{base_url}}/api/items/{{lost_item_id}}"}, "status": "Not Found", "code": 404, "header": [{"key": "Content-Type", "value": "application/json"}], "body": "{\"message\":\"Объект не найден или недоступен.\",\"errors\":{}}"}]
+            },
+            {
+              "name": "O.06 Previously valid photo URL closes on hide [404]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "noauth"}, "url": "{{base_url}}/api/photos/{{lost_photo_id}}"},
+              "response": []
+            },
+            {
+              "name": "O.07 Source owner still reads own hidden card [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "url": "{{base_url}}/api/items/{{lost_item_id}}"},
+              "response": []
+            },
+            {
+              "name": "O.08 Owner cannot republish hidden via ordinary PATCH [422]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "PATCH", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/items/{{lost_item_id}}", "body": {"mode": "raw", "raw": "{\"status\":\"published\"}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "O.09 Hidden favorite is excluded from visible list [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "url": "{{base_url}}/api/me/favorites?page=1"},
+              "response": []
+            },
+            {
+              "name": "O.10 Moderator restores hidden lost with required note [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{moderator_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/moderation/items/{{lost_item_id}}/restore", "body": {"mode": "raw", "raw": "{\"note\":\"Проверка завершена, демонстрационная публикация восстановлена.\"}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "O.11 Restored photo URL works with current visibility [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "noauth"}, "url": "{{base_url}}/api/photos/{{lost_photo_id}}"},
+              "response": []
+            },
+            {
+              "name": "O.12 Repeated final report decision conflicts [409]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "PATCH", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{moderator_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/moderation/reports/{{lost_report_id}}", "body": {"mode": "raw", "raw": "{\"status\":\"resolved\",\"moderator_note\":\"Повторное решение должно конфликтовать.\",\"hide_item\":false}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "O.13 Moderator dismisses found report without hiding [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "PATCH", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{moderator_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/moderation/reports/{{found_report_id}}", "body": {"mode": "raw", "raw": "{\"status\":\"dismissed\",\"moderator_note\":\"Оснований для скрытия нет.\",\"hide_item\":false}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "O.14 New report allowed after dismissed history [201]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/items/{{found_item_id}}/reports", "body": {"mode": "raw", "raw": "{\"reason\":\"other\",\"comment\":\"Новая жалоба после решения старой, история сохранена.\"}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "O.15 Admin inherits moderation and dismisses new report [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "PATCH", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{admin_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/moderation/reports/{{repeat_report_id}}", "body": {"mode": "raw", "raw": "{\"status\":\"dismissed\",\"moderator_note\":\"Администратор завершил контрольный сценарий.\",\"hide_item\":false}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "O.16 Admin audit logs use full pagination projection [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{admin_token}}", "type": "string"}]}, "url": "{{base_url}}/api/moderation/logs?page=1"},
+              "response": [{"name": "Moderation audit — explicit fields and four links", "originalRequest": {"method": "GET", "url": "{{base_url}}/api/moderation/logs?page=1"}, "status": "OK", "code": 200, "header": [{"key": "Content-Type", "value": "application/json"}], "body": "{\"data\":[{\"id\":601,\"moderator_id\":3,\"moderator\":{\"id\":3,\"name\":\"Модератор (демо)\"},\"item_id\":101,\"report_id\":501,\"action\":\"report_resolved_item_hidden\",\"details\":{\"item_status_before\":\"published\",\"item_status_after\":\"hidden\",\"report_status\":\"resolved\",\"note\":\"Контрольная модерация.\"},\"created_at\":\"2026-11-05T10:20:30.000000Z\"}],\"meta\":{\"current_page\":1,\"last_page\":1,\"per_page\":12,\"total\":1},\"links\":{\"first\":\"{{base_url}}/api/moderation/logs?page=1\",\"last\":\"{{base_url}}/api/moderation/logs?page=1\",\"prev\":null,\"next\":null}}"}]
+            },
+            {
+              "name": "O.17 Admin metrics are scoped aggregates [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{admin_token}}", "type": "string"}]}, "url": "{{base_url}}/api/moderation/metrics"},
+              "response": [{"name": "Metrics — illustrative numbers, not pilot evidence", "originalRequest": {"method": "GET", "url": "{{base_url}}/api/moderation/metrics"}, "status": "OK", "code": 200, "header": [{"key": "Content-Type", "value": "application/json"}], "body": "{\"data\":{\"published_lost\":1,\"published_found\":1,\"published_total\":2,\"items_with_matches\":1,\"match_share\":0.5,\"items_with_responses\":2,\"response_share\":1,\"returned_count\":0,\"owner_found_count\":0,\"median_first_response_seconds\":10,\"reports_total\":3,\"confirmed_report_share\":0.3333,\"scope\":\"All current database records, including local seed data; pilot cohort filtering is not included in MVP.\"}}"}]
+            },
+            {
+              "name": "O.18 Admin cannot close someone else found [403]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{admin_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/items/{{found_item_id}}/close", "body": {"mode": "raw", "raw": "{\"resolution\":\"owner_found\"}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "O.19 Admin cannot read someone else source matches [403]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{admin_token}}", "type": "string"}]}, "url": "{{base_url}}/api/items/{{found_item_id}}/matches"},
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Lifecycle",
+          "description": "Close and soft-delete ONLY item IDs captured in this run. Do not substitute seed IDs. History is retained; public card/photo/contact/matches must honor current state.",
+          "item": [
+            {
+              "name": "L.01 User1 closes lost as returned [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/items/{{lost_item_id}}/close", "body": {"mode": "raw", "raw": "{\"resolution\":\"returned\"}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "L.02 Closed item is not public [404]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "noauth"}, "url": "{{base_url}}/api/items/{{lost_item_id}}"},
+              "response": []
+            },
+            {
+              "name": "L.03 Closed item photo URL is not public [404]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "noauth"}, "url": "{{base_url}}/api/photos/{{lost_photo_id}}"},
+              "response": []
+            },
+            {
+              "name": "L.04 Owner reads closed resolution [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "url": "{{base_url}}/api/items/{{lost_item_id}}"},
+              "response": []
+            },
+            {
+              "name": "L.05 Closed lost has no active matches [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "url": "{{base_url}}/api/items/{{lost_item_id}}/matches"},
+              "response": [{"name": "Closed own source returns an empty nonpaginated list", "originalRequest": {"method": "GET", "url": "{{base_url}}/api/items/{{lost_item_id}}/matches"}, "status": "OK", "code": 200, "header": [{"key": "Content-Type", "value": "application/json"}], "body": "{\"data\":[]}"}]
+            },
+            {
+              "name": "L.06 Ordinary PATCH cannot reopen closed item [422]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "PATCH", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/items/{{lost_item_id}}", "body": {"mode": "raw", "raw": "{\"status\":\"published\"}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "L.07 Repeated close is denied by state policy [403]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/items/{{lost_item_id}}/close", "body": {"mode": "raw", "raw": "{\"resolution\":\"returned\"}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "L.08 No new response to closed item [404]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/items/{{lost_item_id}}/responses", "body": {"mode": "raw", "raw": "{\"message\":\"Closed target is unavailable even to an earlier responder.\"}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "L.09 User2 closes found as owner found [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/items/{{found_item_id}}/close", "body": {"mode": "raw", "raw": "{\"resolution\":\"owner_found\"}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "L.10 Closed found has no active matches [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "url": "{{base_url}}/api/items/{{found_item_id}}/matches"},
+              "response": []
+            },
+            {
+              "name": "L.11 User1 soft deletes captured lost [204]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "DELETE", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "url": "{{base_url}}/api/items/{{lost_item_id}}"},
+              "response": []
+            },
+            {
+              "name": "L.12 Soft deleted card unavailable even to owner [404]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "url": "{{base_url}}/api/items/{{lost_item_id}}"},
+              "response": []
+            },
+            {
+              "name": "L.13 Soft deleted photo unavailable even to owner [404]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "url": "{{base_url}}/api/photos/{{lost_photo_id}}"},
+              "response": []
+            },
+            {
+              "name": "L.14 Favorite cleanup works with trashed item [204]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "DELETE", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "url": "{{base_url}}/api/items/{{lost_item_id}}/favorite"},
+              "response": []
+            },
+            {
+              "name": "L.15 User2 soft deletes captured found [204]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "DELETE", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "url": "{{base_url}}/api/items/{{found_item_id}}"},
+              "response": []
+            },
+            {
+              "name": "L.16 Admin post-flow metrics keep explicit seed scope [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{admin_token}}", "type": "string"}]}, "url": "{{base_url}}/api/moderation/metrics"},
+              "response": []
+            },
+            {
+              "name": "L.17 User2 outgoing history survives item soft delete [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "url": "{{base_url}}/api/me/responses?direction=outgoing&page=1"},
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Revocation",
+          "item": [
+            {
+              "name": "T.01 User1 revokes current bearer [204]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "url": "{{base_url}}/api/auth/logout"},
+              "response": [{"name": "Current bearer logout has no body", "originalRequest": {"method": "POST", "url": "{{base_url}}/api/auth/logout"}, "status": "No Content", "code": 204, "header": [], "body": ""}]
+            },
+            {
+              "name": "T.02 Revoked user1 bearer cannot authenticate [401]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "url": "{{base_url}}/api/auth/me"},
+              "response": []
+            },
+            {
+              "name": "T.03 Revoked bearer is rejected on public catalogue [401]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user1_token}}", "type": "string"}]}, "url": "{{base_url}}/api/items"},
+              "response": []
+            },
+            {
+              "name": "T.04 User2 logout all devices and tokens [204]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "url": "{{base_url}}/api/auth/logout-all"},
+              "response": []
+            },
+            {
+              "name": "T.05 Logout-all revoked user2 bearer [401]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{user2_token}}", "type": "string"}]}, "url": "{{base_url}}/api/auth/me"},
+              "response": []
+            },
+            {
+              "name": "T.06 Revoke moderator current token [204]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{moderator_token}}", "type": "string"}]}, "url": "{{base_url}}/api/auth/logout"},
+              "response": []
+            },
+            {
+              "name": "T.07 Revoke admin token and clear runtime captures [204]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{admin_token}}", "type": "string"}]}, "url": "{{base_url}}/api/auth/logout"},
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Examples",
+      "description": "SEPARATE FROM Exam flow. Select Session CSRF folder only for browser-cookie demonstration. Select Manual requests individually with explicit local inputs; password/email mutation and reset can revoke credentials and send real mail. Never choose the entire collection as one Runner run. No exported secrets, fake CSRF or disabled CSRF middleware.",
+      "item": [
+        {
+          "name": "Session CSRF",
+          "description": "Real Laravel cookie jar enabled, no bearer. Run sequentially on one host/origin. Includes real missing-CSRF419, session login, current logout, fresh CSRF bootstrap and registration with confirmation. Cookies and URL-decoded XSRF stay runtime only.",
+          "protocolProfileBehavior": {"disableCookies": false},
+          "item": [
+            {
+              "name": "S.01 Bootstrap real CSRF cookie [204]",
+              "protocolProfileBehavior": {"disableCookies": false},
+              "request": {"method": "GET", "auth": {"type": "noauth"}, "header": [{"key": "Origin", "value": "{{base_url}}"}], "url": "{{base_url}}/sanctum/csrf-cookie", "description": "Accept real XSRF-TOKEN and session cookie. Test captures URL-decoded XSRF. Do not hardcode a token or disable middleware."},
+              "response": [{"name": "CSRF bootstrap — cookies are runtime-only", "originalRequest": {"method": "GET", "url": "{{base_url}}/sanctum/csrf-cookie"}, "status": "No Content", "code": 204, "header": [], "body": ""}]
+            },
+            {
+              "name": "S.02 Cookie login without CSRF header [419]",
+              "protocolProfileBehavior": {"disableCookies": false},
+              "request": {"method": "POST", "auth": {"type": "noauth"}, "header": [{"key": "Origin", "value": "{{base_url}}"}, {"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/auth/login", "body": {"mode": "raw", "raw": "{\"email\":\"{{user1_email}}\",\"password\":\"{{demo_password}}\"}", "options": {"raw": {"language": "json"}}}, "description": "Real session cookie from S.01, intentionally no X-XSRF-TOKEN. Expect actual419, not a simulated assertion."},
+              "response": [{"name": "Real missing CSRF", "originalRequest": {"method": "POST", "url": "{{base_url}}/api/auth/login"}, "status": "Page Expired", "code": 419, "header": [{"key": "Content-Type", "value": "application/json"}], "body": "{\"message\":\"Сессия формы истекла. Обновите CSRF-токен и повторите действие.\",\"errors\":{}}"}]
+            },
+            {
+              "name": "S.03 Cookie login with real decoded XSRF [200]",
+              "protocolProfileBehavior": {"disableCookies": false},
+              "request": {"method": "POST", "auth": {"type": "noauth"}, "header": [{"key": "Origin", "value": "{{base_url}}"}, {"key": "X-XSRF-TOKEN", "value": "{{csrf_token}}"}, {"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/auth/login", "body": {"mode": "raw", "raw": "{\"email\":\"{{user1_email}}\",\"password\":\"{{demo_password}}\"}", "options": {"raw": {"language": "json"}}}},
+              "response": [{"name": "Cookie login — UserResource, no PAT", "originalRequest": {"method": "POST", "url": "{{base_url}}/api/auth/login"}, "status": "OK", "code": 200, "header": [{"key": "Content-Type", "value": "application/json"}], "body": "{\"data\":{\"id\":1,\"name\":\"Анна (демо)\",\"email\":\"user1@example.test\",\"phone\":null,\"telegram\":null,\"preferred_contact\":\"email\",\"role\":\"user\",\"created_at\":\"2026-11-05T10:20:30.000000Z\",\"updated_at\":\"2026-11-05T10:20:30.000000Z\"}}"}]
+            },
+            {
+              "name": "S.04 Cookie session own profile [200]",
+              "protocolProfileBehavior": {"disableCookies": false},
+              "request": {"method": "GET", "auth": {"type": "noauth"}, "header": [{"key": "Origin", "value": "{{base_url}}"}], "url": "{{base_url}}/api/auth/me"},
+              "response": []
+            },
+            {
+              "name": "S.05 Current cookie session logout [204]",
+              "protocolProfileBehavior": {"disableCookies": false},
+              "request": {"method": "POST", "auth": {"type": "noauth"}, "header": [{"key": "Origin", "value": "{{base_url}}"}, {"key": "X-XSRF-TOKEN", "value": "{{csrf_token}}"}], "url": "{{base_url}}/api/auth/logout"},
+              "response": []
+            },
+            {
+              "name": "S.06 Logged out cookie session cannot authenticate [401]",
+              "protocolProfileBehavior": {"disableCookies": false},
+              "request": {"method": "GET", "auth": {"type": "noauth"}, "header": [{"key": "Origin", "value": "{{base_url}}"}], "url": "{{base_url}}/api/auth/me"},
+              "response": []
+            },
+            {
+              "name": "S.07 Reacquire actual CSRF after logout [204]",
+              "protocolProfileBehavior": {"disableCookies": false},
+              "request": {"method": "GET", "auth": {"type": "noauth"}, "header": [{"key": "Origin", "value": "{{base_url}}"}], "url": "{{base_url}}/sanctum/csrf-cookie"},
+              "response": []
+            },
+            {
+              "name": "S.08 Register fresh alias with confirmation and cookie session [201]",
+              "protocolProfileBehavior": {"disableCookies": false},
+              "request": {"method": "POST", "auth": {"type": "noauth"}, "header": [{"key": "Origin", "value": "{{base_url}}"}, {"key": "X-XSRF-TOKEN", "value": "{{csrf_token}}"}, {"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/auth/register", "body": {"mode": "raw", "raw": "{\"name\":\"Postman registration demo\",\"email\":\"{{registration_email}}\",\"password\":\"{{demo_password}}\",\"password_confirmation\":\"{{demo_password}}\",\"preferred_contact\":\"email\"}", "options": {"raw": {"language": "json"}}}, "description": "Creates a new local user, role=user only. Does not choose moderator/admin, does not return bearer. This optional sample leaves the new demo account in local database."},
+              "response": []
+            },
+            {
+              "name": "S.09 Registered cookie session authenticates new user [200]",
+              "protocolProfileBehavior": {"disableCookies": false},
+              "request": {"method": "GET", "auth": {"type": "noauth"}, "header": [{"key": "Origin", "value": "{{base_url}}"}], "url": "{{base_url}}/api/auth/me"},
+              "response": []
+            },
+            {
+              "name": "S.10 Logout registered cookie session [204]",
+              "protocolProfileBehavior": {"disableCookies": false},
+              "request": {"method": "POST", "auth": {"type": "noauth"}, "header": [{"key": "Origin", "value": "{{base_url}}"}, {"key": "X-XSRF-TOKEN", "value": "{{csrf_token}}"}], "url": "{{base_url}}/api/auth/logout"},
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Manual Auth Profile Recovery",
+          "description": "Select requests individually. Local/current secret inputs only. Empty required variables deliberately fail pre-request without HTTP. Password/email change/reset is destructive to credentials and revokes access; do not run this entire folder casually. Forgot may send actual SMTP email. reset_token must come from trusted inbox, never API. Token with Origin remains stateless and disables cookie jar.",
+          "protocolProfileBehavior": {"disableCookies": true},
+          "item": [
+            {
+              "name": "X.01 Explicit token-with-Origin stays stateless [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "noauth"}, "header": [{"key": "Origin", "value": "{{base_url}}"}, {"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/auth/token", "body": {"mode": "raw", "raw": "{\"email\":\"{{manual_token_email}}\",\"password\":\"{{demo_password}}\",\"device_name\":\"postman-manual\"}", "options": {"raw": {"language": "json"}}}, "description": "Captures manual_token runtime only. For separate Send, manually put token in local/current secret value for the next request, never export. Must not return Set-Cookie even with allowed Origin."},
+              "response": []
+            },
+            {
+              "name": "X.02 Manual own profile [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{manual_token}}", "type": "string"}]}, "url": "{{base_url}}/api/auth/me"},
+              "response": []
+            },
+            {
+              "name": "X.03 Manual profile contact fields [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "PATCH", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{manual_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/me/profile", "body": {"mode": "raw", "raw": "{\"name\":\"{{profile_name}}\",\"phone\":\"{{profile_phone}}\",\"telegram\":\"{{profile_telegram}}\",\"preferred_contact\":\"email\"}", "options": {"raw": {"language": "json"}}}, "description": "phone safe7-30/>=7digits; telegram5-32 ASCII without@; selected contact nonempty. Cannot clear a channel used by a published own item."},
+              "response": []
+            },
+            {
+              "name": "X.04 Real email change requires current password [422]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "PATCH", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{manual_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/me/profile", "body": {"mode": "raw", "raw": "{\"email\":\"{{new_email}}\"}", "options": {"raw": {"language": "json"}}}, "description": "Set local new_email to a distinct valid unused email, not current one. current_password intentionally absent."},
+              "response": []
+            },
+            {
+              "name": "X.05 Manual email change with current password [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "PATCH", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{manual_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/me/profile", "body": {"mode": "raw", "raw": "{\"email\":\"{{new_email}}\",\"current_password\":\"{{current_password}}\"}", "options": {"raw": {"language": "json"}}}, "description": "Changes login email and invalidates old broker links/email_verified_at. Set correct local current_password; update your local alias consciously afterwards."},
+              "response": []
+            },
+            {
+              "name": "X.06 Manual password change revokes all own access [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "PATCH", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{manual_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/me/password", "body": {"mode": "raw", "raw": "{\"current_password\":\"{{current_password}}\",\"password\":\"{{new_password}}\",\"password_confirmation\":\"{{new_password}}\"}", "options": {"raw": {"language": "json"}}}, "description": "New password min8, max72 bytes, no NUL, different from current. Blanks intentionally block pre-request. Revokes every own token/session/reset link, not just manual_token."},
+              "response": [{"name": "Password changed, log in again", "originalRequest": {"method": "PATCH", "url": "{{base_url}}/api/me/password"}, "status": "OK", "code": 200, "header": [{"key": "Content-Type", "value": "application/json"}], "body": "{\"data\":{\"message\":\"Пароль изменён. Войдите заново.\"}}"}]
+            },
+            {
+              "name": "X.07 Manual old token after password change [401]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "GET", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{manual_token}}", "type": "string"}]}, "url": "{{base_url}}/api/auth/me"},
+              "response": []
+            },
+            {
+              "name": "X.08 Forgot password known local alias [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "noauth"}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/auth/forgot-password", "body": {"mode": "raw", "raw": "{\"email\":\"{{manual_token_email}}\"}", "options": {"raw": {"language": "json"}}}, "description": "May send real mail if SMTP works. API never returns link/token. Alias must still exist; do not interpret generic response as proof of SMTP delivery."},
+              "response": [{"name": "Generic known/unknown/reset-throttle response", "originalRequest": {"method": "POST", "url": "{{base_url}}/api/auth/forgot-password"}, "status": "OK", "code": 200, "header": [{"key": "Content-Type", "value": "application/json"}], "body": "{\"data\":{\"message\":\"Если аккаунт с указанным email существует, на него будет отправлена инструкция по сбросу пароля.\"}}"}]
+            },
+            {
+              "name": "X.09 Forgot password unknown alias has same response [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "noauth"}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/auth/forgot-password", "body": {"mode": "raw", "raw": "{\"email\":\"{{unknown_email}}\"}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "X.10 Invalid reset link does not change password [422]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "noauth"}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/auth/reset-password", "body": {"mode": "raw", "raw": "{\"email\":\"{{manual_token_email}}\",\"token\":\"not-a-real-reset-token\",\"password\":\"{{new_password}}\",\"password_confirmation\":\"{{new_password}}\"}", "options": {"raw": {"language": "json"}}}},
+              "response": [{"name": "Invalid or expired reset token", "originalRequest": {"method": "POST", "url": "{{base_url}}/api/auth/reset-password"}, "status": "Unprocessable Entity", "code": 422, "header": [{"key": "Content-Type", "value": "application/json"}], "body": "{\"message\":\"Ссылка для сброса пароля недействительна или устарела.\",\"errors\":{\"token\":[\"Ссылка для сброса пароля недействительна или устарела.\"]}}"}]
+            },
+            {
+              "name": "X.11 Real manual reset from trusted inbox [200]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "POST", "auth": {"type": "noauth"}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/auth/reset-password", "body": {"mode": "raw", "raw": "{\"email\":\"{{manual_token_email}}\",\"token\":\"{{reset_token}}\",\"password\":\"{{new_password}}\",\"password_confirmation\":\"{{new_password}}\"}", "options": {"raw": {"language": "json"}}}, "description": "Requires live broker token from trusted email, expires60min. Not issued in API or stored in collection. Resets credentials and revokes all own sessions/tokens. No auto-login; select individually."},
+              "response": []
+            },
+            {
+              "name": "X.12 Manual profile role elevation forbidden [422]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "PATCH", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{manual_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/me/profile", "body": {"mode": "raw", "raw": "{\"role\":\"admin\"}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            },
+            {
+              "name": "X.13 Telegram at-sign is invalid [422]",
+              "protocolProfileBehavior": {"disableCookies": true},
+              "request": {"method": "PATCH", "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{manual_token}}", "type": "string"}]}, "header": [{"key": "Content-Type", "value": "application/json"}], "url": "{{base_url}}/api/me/profile", "body": {"mode": "raw", "raw": "{\"telegram\":\"@invalid_username\"}", "options": {"raw": {"language": "json"}}}},
+              "response": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

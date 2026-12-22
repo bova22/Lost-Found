@@ -1,0 +1,12 @@
+{
+    "Reset Password Notification": "Сброс пароля MinskFound",
+    "You are receiving this email because we received a password reset request for your account.": "Вы получили это письмо, потому что был запрошен сброс пароля вашего аккаунта.",
+    "Reset Password": "Сбросить пароль",
+    "This password reset link will expire in :count minutes.": "Срок действия ссылки для сброса пароля — :count мин.",
+    "If you did not request a password reset, no further action is required.": "Если вы не запрашивали сброс пароля, просто проигнорируйте это письмо.",
+    "Hello!": "Здравствуйте!",
+    "Whoops!": "Ошибка!",
+    "Regards,": "С уважением,",
+    "If you're having trouble clicking the \":actionText\" button, copy and paste the URL below\ninto your web browser:": "Если кнопка «:actionText» не работает, скопируйте следующую ссылку и откройте её в браузере:",
+    "All rights reserved.": "Все права защищены."
+}

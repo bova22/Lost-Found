@@ -1,0 +1,4 @@
+MinskFound negative upload fixture.
+This is deliberately plain text, not a JPEG, PNG or WebP image.
+It must be rejected with HTTP 422 by the photos[] validation.
+There are no credentials or personal data in this fixture.

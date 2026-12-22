@@ -1,0 +1,345 @@
+{
+  "schema_version": 1,
+  "algorithm_version": "1.0.0",
+  "notes": "Ожидания рассчитаны вручную по контракту; баллы не являются вероятностью. defaults применяются к обеим записям, затем source/candidate overrides. По умолчанию source lost/id101, candidate found/id202. Все положительные пары дополнительно проверяются в обратной ориентации.",
+  "defaults": {
+    "status": "published", "category_id": 1, "category_slug": "other", "event_date": "2025-01-20",
+    "title": "", "description": "", "distinctive_features": null, "location_text": "",
+    "district_id": null, "metro_station_id": null, "color": null, "brand": null,
+    "published_at": "2025-02-01T12:00:00Z", "deleted_at": null
+  },
+  "pairs": [
+    {
+      "id": "perfect_100", "label": "Все максимумы; место MAX, а не сумма",
+      "source": {"title": "Рюкзак", "description": "Молния карман", "distinctive_features": "гравировка наклейка трещинка подвеска рисунок", "metro_station_id": 7, "district_id": 9, "location_text": "парк победы", "color": "ЧЁРНЫЙ", "brand": "Canon"},
+      "candidate": {"title": "Рюкзак", "description": "Молния карман", "distinctive_features": "гравировка наклейка трещинка подвеска рисунок", "metro_station_id": 7, "district_id": 9, "location_text": "парк победы", "color": "черный", "brand": "CANON"},
+      "expected": {"eligible": true, "score": 100, "level": "high", "date_difference": 0, "breakdown": {"category": 30, "date": 20, "place": 15, "keywords": 15, "color": 8, "brand": 7, "features": 5}, "reason_features": ["category", "date", "place", "keywords", "color", "brand", "features"]},
+      "manual_calculation": "30 + 20 + MAX(15,12,6) + 15×8/8 + 8 + 7 + min(5,5) = 100"
+    },
+    {
+      "id": "category_date_only_50", "label": "Категория и дата дают possible, не medium",
+      "source": {}, "candidate": {},
+      "expected": {"eligible": true, "score": 50, "level": "possible", "date_difference": 0, "breakdown": {"category": 30, "date": 20, "place": 0, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": ["category", "date"]},
+      "manual_calculation": "30 + 20 = 50; 45 <= 50 < 55"
+    },
+    {
+      "id": "different_category", "label": "Разные категории — неeligible",
+      "source": {}, "candidate": {"category_id": 4, "category_slug": "electronics"},
+      "expected": {"eligible": false, "score": 0, "level": null, "date_difference": 0, "breakdown": {"category": 0, "date": 0, "place": 0, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": []},
+      "manual_calculation": "Фильтр category_id не выполнен; формула не применяется"
+    },
+    {
+      "id": "same_type", "label": "Два lost — неeligible",
+      "source": {}, "candidate": {"type": "lost"},
+      "expected": {"eligible": false, "score": 0, "level": null, "date_difference": 0, "breakdown": {"category": 0, "date": 0, "place": 0, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": []},
+      "manual_calculation": "Нужны противоположные type"
+    },
+    {
+      "id": "draft_source", "label": "Черновик исключён",
+      "source": {"status": "draft", "published_at": null}, "candidate": {},
+      "expected": {"eligible": false, "score": 0, "level": null, "date_difference": 0, "breakdown": {"category": 0, "date": 0, "place": 0, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": []},
+      "manual_calculation": "Обе стороны должны быть published"
+    },
+    {
+      "id": "hidden_candidate", "label": "Скрытое исключено",
+      "source": {}, "candidate": {"status": "hidden"},
+      "expected": {"eligible": false, "score": 0, "level": null, "date_difference": 0, "breakdown": {"category": 0, "date": 0, "place": 0, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": []},
+      "manual_calculation": "hidden не published"
+    },
+    {
+      "id": "closed_source", "label": "Закрытое исключено",
+      "source": {"status": "closed"}, "candidate": {},
+      "expected": {"eligible": false, "score": 0, "level": null, "date_difference": 0, "breakdown": {"category": 0, "date": 0, "place": 0, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": []},
+      "manual_calculation": "closed не published"
+    },
+    {
+      "id": "deleted_candidate", "label": "Soft delete исключено",
+      "source": {}, "candidate": {"deleted_at": "2025-02-02T12:00:00Z"},
+      "expected": {"eligible": false, "score": 0, "level": null, "date_difference": 0, "breakdown": {"category": 0, "date": 0, "place": 0, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": []},
+      "manual_calculation": "deleted_at должен быть null"
+    },
+    {
+      "id": "self_pair", "label": "Одинаковый id не матчится",
+      "source": {}, "candidate": {"id": 101},
+      "expected": {"eligible": false, "score": 0, "level": null, "date_difference": 0, "breakdown": {"category": 0, "date": 0, "place": 0, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": []},
+      "manual_calculation": "Self pair запрещён до расчёта"
+    },
+    {
+      "id": "physical_minus7_inclusive", "label": "Находка за 7 дней до потери включена",
+      "source": {}, "candidate": {"event_date": "2025-01-13"},
+      "expected": {"eligible": true, "score": 40, "level": "possible", "date_difference": 7, "breakdown": {"category": 30, "date": 10, "place": 0, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": ["category", "date"]},
+      "manual_calculation": "Δ=-7 допустимо; absΔ=7 => 10; 30+10=40 < store45"
+    },
+    {
+      "id": "physical_minus8_excluded", "label": "Находка за 8 дней до потери исключена",
+      "source": {}, "candidate": {"event_date": "2025-01-12"},
+      "expected": {"eligible": false, "score": 0, "level": null, "date_difference": 8, "breakdown": {"category": 0, "date": 0, "place": 0, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": []},
+      "manual_calculation": "Δ=-8 < -7; docs/keys тоже не расширяют отрицательную границу"
+    },
+    {
+      "id": "physical_plus30_inclusive", "label": "Обычная категория, +30 включено",
+      "source": {}, "candidate": {"event_date": "2025-02-19"},
+      "expected": {"eligible": true, "score": 35, "level": "possible", "date_difference": 30, "breakdown": {"category": 30, "date": 5, "place": 0, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": ["category", "date"]},
+      "manual_calculation": "Δ=30 допустимо; 30+5=35"
+    },
+    {
+      "id": "physical_plus31_regular_excluded", "label": "Обычная категория, +31 исключено",
+      "source": {}, "candidate": {"event_date": "2025-02-20"},
+      "expected": {"eligible": false, "score": 0, "level": null, "date_difference": 31, "breakdown": {"category": 0, "date": 0, "place": 0, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": []},
+      "manual_calculation": "Δ=31 > W30"
+    },
+    {
+      "id": "documents_plus31_zero_date", "label": "Документы, +31 допустимо, но дата даёт 0",
+      "source": {"category_id": 2, "category_slug": "documents"}, "candidate": {"category_id": 2, "category_slug": "documents", "event_date": "2025-02-20"},
+      "expected": {"eligible": true, "score": 30, "level": "possible", "date_difference": 31, "breakdown": {"category": 30, "date": 0, "place": 0, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": ["category"]},
+      "manual_calculation": "Δ=31 <= W60; absΔ31..60 => 0; только category30, без date reason"
+    },
+    {
+      "id": "documents_plus60_inclusive", "label": "Документы, +60 включено",
+      "source": {"category_id": 2, "category_slug": "documents"}, "candidate": {"category_id": 2, "category_slug": "documents", "event_date": "2025-03-21"},
+      "expected": {"eligible": true, "score": 30, "level": "possible", "date_difference": 60, "breakdown": {"category": 30, "date": 0, "place": 0, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": ["category"]},
+      "manual_calculation": "Δ=60 допустимо; дата0; 30"
+    },
+    {
+      "id": "documents_plus61_excluded", "label": "Документы, +61 исключено",
+      "source": {"category_id": 2, "category_slug": "documents"}, "candidate": {"category_id": 2, "category_slug": "documents", "event_date": "2025-03-22"},
+      "expected": {"eligible": false, "score": 0, "level": null, "date_difference": 61, "breakdown": {"category": 0, "date": 0, "place": 0, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": []},
+      "manual_calculation": "Δ=61 > W60"
+    },
+    {
+      "id": "keys_plus60_inclusive", "label": "Ключи тоже расширяют окно до +60",
+      "source": {"category_id": 3, "category_slug": "keys"}, "candidate": {"category_id": 3, "category_slug": "keys", "event_date": "2025-03-21"},
+      "expected": {"eligible": true, "score": 30, "level": "possible", "date_difference": 60, "breakdown": {"category": 30, "date": 0, "place": 0, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": ["category"]},
+      "manual_calculation": "keys W60; 30+0=30"
+    },
+    {
+      "id": "found_source_inverse_minus30", "label": "Found source ищет lost в -30, не в -7",
+      "source": {"type": "found"}, "candidate": {"type": "lost", "event_date": "2024-12-21"},
+      "expected": {"eligible": true, "score": 35, "level": "possible", "date_difference": 30, "breakdown": {"category": 30, "date": 5, "place": 0, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": ["category", "date"]},
+      "manual_calculation": "candidate-source=-30, физическое found-lost=+30; 30+5=35"
+    },
+    {
+      "id": "found_source_documents_inverse_minus60", "label": "Found source документы: inverse -60",
+      "source": {"type": "found", "category_id": 2, "category_slug": "documents"}, "candidate": {"type": "lost", "category_id": 2, "category_slug": "documents", "event_date": "2024-11-21"},
+      "expected": {"eligible": true, "score": 30, "level": "possible", "date_difference": 60, "breakdown": {"category": 30, "date": 0, "place": 0, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": ["category"]},
+      "manual_calculation": "Физическое Δ=+60; inverse[-60,+7], дата0"
+    },
+    {
+      "id": "found_source_inverse_plus7", "label": "Found source, lost через 7 дней допустим",
+      "source": {"type": "found"}, "candidate": {"type": "lost", "event_date": "2025-01-27"},
+      "expected": {"eligible": true, "score": 40, "level": "possible", "date_difference": 7, "breakdown": {"category": 30, "date": 10, "place": 0, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": ["category", "date"]},
+      "manual_calculation": "Физическое Δ=-7; 30+10=40"
+    },
+    {
+      "id": "found_source_inverse_plus8_excluded", "label": "Found source, lost через 8 дней исключён",
+      "source": {"type": "found"}, "candidate": {"type": "lost", "event_date": "2025-01-28"},
+      "expected": {"eligible": false, "score": 0, "level": null, "date_difference": 8, "breakdown": {"category": 0, "date": 0, "place": 0, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": []},
+      "manual_calculation": "Физическое Δ=-8 вне[-7,+W]"
+    },
+    {
+      "id": "date_abs1", "label": "abs1 ещё даёт 20",
+      "source": {}, "candidate": {"event_date": "2025-01-21"},
+      "expected": {"eligible": true, "score": 50, "level": "possible", "date_difference": 1, "breakdown": {"category": 30, "date": 20, "place": 0, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": ["category", "date"]},
+      "manual_calculation": "0..1 =>20; 30+20=50"
+    },
+    {
+      "id": "date_abs2_store45", "label": "abs2 даёт 15, ровно порог сохранения45",
+      "source": {}, "candidate": {"event_date": "2025-01-22"},
+      "expected": {"eligible": true, "score": 45, "level": "possible", "date_difference": 2, "breakdown": {"category": 30, "date": 15, "place": 0, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": ["category", "date"]},
+      "manual_calculation": "2..3 =>15; 30+15=45, сохраняется"
+    },
+    {
+      "id": "date_abs3", "label": "abs3 последняя дата с15",
+      "source": {}, "candidate": {"event_date": "2025-01-23"},
+      "expected": {"eligible": true, "score": 45, "level": "possible", "date_difference": 3, "breakdown": {"category": 30, "date": 15, "place": 0, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": ["category", "date"]},
+      "manual_calculation": "30+15=45"
+    },
+    {
+      "id": "date_abs4", "label": "abs4 первая дата с10",
+      "source": {}, "candidate": {"event_date": "2025-01-24"},
+      "expected": {"eligible": true, "score": 40, "level": "possible", "date_difference": 4, "breakdown": {"category": 30, "date": 10, "place": 0, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": ["category", "date"]},
+      "manual_calculation": "4..7 =>10; 30+10=40"
+    },
+    {
+      "id": "date_abs7", "label": "abs7 последняя дата с10",
+      "source": {}, "candidate": {"event_date": "2025-01-27"},
+      "expected": {"eligible": true, "score": 40, "level": "possible", "date_difference": 7, "breakdown": {"category": 30, "date": 10, "place": 0, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": ["category", "date"]},
+      "manual_calculation": "30+10=40"
+    },
+    {
+      "id": "date_abs8", "label": "abs8 первая дата с5",
+      "source": {}, "candidate": {"event_date": "2025-01-28"},
+      "expected": {"eligible": true, "score": 35, "level": "possible", "date_difference": 8, "breakdown": {"category": 30, "date": 5, "place": 0, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": ["category", "date"]},
+      "manual_calculation": "8..30 =>5; 30+5=35"
+    },
+    {
+      "id": "place_station_max", "label": "Станция+район+текст не суммируются",
+      "source": {"metro_station_id": 7, "district_id": 9, "location_text": "парк победы"}, "candidate": {"metro_station_id": 7, "district_id": 9, "location_text": "парк победы"},
+      "expected": {"eligible": true, "score": 65, "level": "medium", "date_difference": 0, "breakdown": {"category": 30, "date": 20, "place": 15, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": ["category", "date", "place"]},
+      "manual_calculation": "30+20+MAX(15,12,6)=65"
+    },
+    {
+      "id": "place_district_max", "label": "Район+текст дают только12",
+      "source": {"district_id": 9, "location_text": "парк победы"}, "candidate": {"district_id": 9, "location_text": "парк победы"},
+      "expected": {"eligible": true, "score": 62, "level": "medium", "date_difference": 0, "breakdown": {"category": 30, "date": 20, "place": 12, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": ["category", "date", "place"]},
+      "manual_calculation": "30+20+MAX(12,6)=62"
+    },
+    {
+      "id": "place_text_only", "label": "Один общий токен места даёт6",
+      "source": {"location_text": "Парк Победы"}, "candidate": {"location_text": "парк Горького"},
+      "expected": {"eligible": true, "score": 56, "level": "medium", "date_difference": 0, "breakdown": {"category": 30, "date": 20, "place": 6, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": ["category", "date", "place"]},
+      "manual_calculation": "Общий парк; 30+20+6=56"
+    },
+    {
+      "id": "place_null_never_equal", "label": "null==null не даёт станцию или район",
+      "source": {"location_text": null}, "candidate": {"location_text": null},
+      "expected": {"eligible": true, "score": 50, "level": "possible", "date_difference": 0, "breakdown": {"category": 30, "date": 20, "place": 0, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": ["category", "date"]},
+      "manual_calculation": "Оба справочника null, пустые токены; место0, 30+20=50"
+    },
+    {
+      "id": "place_different_station_same_district", "label": "Разные станции допускают одинаковый район12",
+      "source": {"metro_station_id": 7, "district_id": 9}, "candidate": {"metro_station_id": 8, "district_id": 9},
+      "expected": {"eligible": true, "score": 62, "level": "medium", "date_difference": 0, "breakdown": {"category": 30, "date": 20, "place": 12, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": ["category", "date", "place"]},
+      "manual_calculation": "Station не совпал, district совпал: 30+20+12=62"
+    },
+    {
+      "id": "place_disjoint", "label": "Нет совпадающего места",
+      "source": {"district_id": 9, "location_text": "вокзал"}, "candidate": {"district_id": 8, "location_text": "аэропорт"},
+      "expected": {"eligible": true, "score": 50, "level": "possible", "date_difference": 0, "breakdown": {"category": 30, "date": 20, "place": 0, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": ["category", "date"]},
+      "manual_calculation": "District различается, токены disjoint; место0"
+    },
+    {
+      "id": "jaccard_one_of_three_medium55", "label": "Jaccard1/3 даёт5, ровно medium55",
+      "source": {"title": "жетон кошелек"}, "candidate": {"description": "жетон паспорт"},
+      "expected": {"eligible": true, "score": 55, "level": "medium", "date_difference": 0, "breakdown": {"category": 30, "date": 20, "place": 0, "keywords": 5, "color": 0, "brand": 0, "features": 0}, "reason_features": ["category", "date", "keywords"]},
+      "manual_calculation": "I={жетон}, U={жетон,кошелек,паспорт}; 30+20+15×1/3=55"
+    },
+    {
+      "id": "jaccard_round_two_decimals", "label": "Jaccard1/7 округляется до2.14",
+      "source": {"title": "яблоко банан вишня"}, "candidate": {"title": "яблоко груша персик слива манго"},
+      "expected": {"eligible": true, "score": 52.14, "level": "possible", "date_difference": 0, "breakdown": {"category": 30, "date": 20, "place": 0, "keywords": 2.14, "color": 0, "brand": 0, "features": 0}, "reason_features": ["category", "date", "keywords"]},
+      "manual_calculation": "I1, U7; 15/7=2.142857; итог52.14"
+    },
+    {
+      "id": "keywords_unique_sets", "label": "Повторы не увеличивают Jaccard",
+      "source": {"title": "Жетон жетон", "description": "жетон"}, "candidate": {"description": "ЖЕТОН"},
+      "expected": {"eligible": true, "score": 65, "level": "medium", "date_difference": 0, "breakdown": {"category": 30, "date": 20, "place": 0, "keywords": 15, "color": 0, "brand": 0, "features": 0}, "reason_features": ["category", "date", "keywords"]},
+      "manual_calculation": "Множества {жетон}={жетон}; 15×1/1=15; 65"
+    },
+    {
+      "id": "color_exact_normalized", "label": "UTF8 регистр и ё→е дают точный цвет8",
+      "source": {"color": " ЧЁРНЫЙ! "}, "candidate": {"color": "черный"},
+      "expected": {"eligible": true, "score": 58, "level": "medium", "date_difference": 0, "breakdown": {"category": 30, "date": 20, "place": 0, "keywords": 0, "color": 8, "brand": 0, "features": 0}, "reason_features": ["category", "date", "color"]},
+      "manual_calculation": "normalize(ЧЁРНЫЙ!)=черный; 30+20+8=58"
+    },
+    {
+      "id": "color_same_group_only4", "label": "Синоним-группа цвета даёт4, не8",
+      "source": {"color": "черная"}, "candidate": {"color": "black"},
+      "expected": {"eligible": true, "score": 54, "level": "possible", "date_difference": 0, "breakdown": {"category": 30, "date": 20, "place": 0, "keywords": 0, "color": 4, "brand": 0, "features": 0}, "reason_features": ["category", "date", "color"]},
+      "manual_calculation": "Разный normalize, одна группа black; 30+20+4=54 < medium55"
+    },
+    {
+      "id": "color_different_groups", "label": "Разные группы не дают баллов",
+      "source": {"color": "черный"}, "candidate": {"color": "white"},
+      "expected": {"eligible": true, "score": 50, "level": "possible", "date_difference": 0, "breakdown": {"category": 30, "date": 20, "place": 0, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": ["category", "date"]},
+      "manual_calculation": "black != white; цвет0"
+    },
+    {
+      "id": "color_empty_no_exact", "label": "Пустые цвета не exact",
+      "source": {"color": "!!!"}, "candidate": {"color": " "},
+      "expected": {"eligible": true, "score": 50, "level": "possible", "date_difference": 0, "breakdown": {"category": 30, "date": 20, "place": 0, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": ["category", "date"]},
+      "manual_calculation": "Оба normalize пустые, nonempty guard =>0"
+    },
+    {
+      "id": "brand_exact7", "label": "Бренд exact7",
+      "source": {"brand": "CANON"}, "candidate": {"brand": "canon"},
+      "expected": {"eligible": true, "score": 57, "level": "medium", "date_difference": 0, "breakdown": {"category": 30, "date": 20, "place": 0, "keywords": 0, "color": 0, "brand": 7, "features": 0}, "reason_features": ["category", "date", "brand"]},
+      "manual_calculation": "normalize равен непустому canon; 30+20+7=57"
+    },
+    {
+      "id": "brand_substring4", "label": "Бренд substring4, оба >=3 символов",
+      "source": {"brand": "Canon"}, "candidate": {"brand": "Canon Camera"},
+      "expected": {"eligible": true, "score": 54, "level": "possible", "date_difference": 0, "breakdown": {"category": 30, "date": 20, "place": 0, "keywords": 0, "color": 0, "brand": 4, "features": 0}, "reason_features": ["category", "date", "brand"]},
+      "manual_calculation": "canon substring canon camera; 30+20+4=54"
+    },
+    {
+      "id": "brand_substring_too_short", "label": "Два символа не substring",
+      "source": {"brand": "HP"}, "candidate": {"brand": "HP Inc"},
+      "expected": {"eligible": true, "score": 50, "level": "possible", "date_difference": 0, "breakdown": {"category": 30, "date": 20, "place": 0, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": ["category", "date"]},
+      "manual_calculation": "min(2,6)<3; бренд0"
+    },
+    {
+      "id": "brand_punctuation_normalized", "label": "Пунктуация и пробелы бренда очищаются",
+      "source": {"brand": "ACME, INC."}, "candidate": {"brand": "acme inc"},
+      "expected": {"eligible": true, "score": 57, "level": "medium", "date_difference": 0, "breakdown": {"category": 30, "date": 20, "place": 0, "keywords": 0, "color": 0, "brand": 7, "features": 0}, "reason_features": ["category", "date", "brand"]},
+      "manual_calculation": "Оба acme inc после normalize; exact7"
+    },
+    {
+      "id": "feature_one_rare_token", "label": "Один общий редкий feature токен даёт1",
+      "source": {"distinctive_features": "гравировка"}, "candidate": {"distinctive_features": "гравировка"},
+      "expected": {"eligible": true, "score": 66, "level": "medium", "date_difference": 0, "breakdown": {"category": 30, "date": 20, "place": 0, "keywords": 15, "color": 0, "brand": 0, "features": 1}, "reason_features": ["category", "date", "keywords", "features"]},
+      "manual_calculation": "features входят и в combined keywords: 30+20+15×1/1+1=66"
+    },
+    {
+      "id": "feature_common_color_excluded", "label": "Общее слово цвета не редкий признак",
+      "source": {"distinctive_features": "черный"}, "candidate": {"distinctive_features": "черный"},
+      "expected": {"eligible": true, "score": 65, "level": "medium", "date_difference": 0, "breakdown": {"category": 30, "date": 20, "place": 0, "keywords": 15, "color": 0, "brand": 0, "features": 0}, "reason_features": ["category", "date", "keywords"]},
+      "manual_calculation": "Keyword Jaccard15, но черный в common_words => features0; 65"
+    },
+    {
+      "id": "feature_four_chars_excluded", "label": "Четыре символа не проходят features>=5",
+      "source": {"distinctive_features": "шрам"}, "candidate": {"distinctive_features": "шрам"},
+      "expected": {"eligible": true, "score": 65, "level": "medium", "date_difference": 0, "breakdown": {"category": 30, "date": 20, "place": 0, "keywords": 15, "color": 0, "brand": 0, "features": 0}, "reason_features": ["category", "date", "keywords"]},
+      "manual_calculation": "Keyword min3 допускает шрам, feature min5 нет; 30+20+15=65"
+    },
+    {
+      "id": "feature_six_unique_capped5", "label": "Шесть редких слов и повторы всё равно максимум5",
+      "source": {"distinctive_features": "гравировка наклейка трещинка подвеска рисунок кармашек гравировка"}, "candidate": {"distinctive_features": "кармашек рисунок подвеска трещинка наклейка гравировка"},
+      "expected": {"eligible": true, "score": 70, "level": "high", "date_difference": 0, "breakdown": {"category": 30, "date": 20, "place": 0, "keywords": 15, "color": 0, "brand": 0, "features": 5}, "reason_features": ["category", "date", "keywords", "features"]},
+      "manual_calculation": "Unique I=U=6 => keyword15; min(6,5)=5; 30+20+15+5=70"
+    },
+    {
+      "id": "feature_partial_overlap", "label": "Редкий токен учитывается только в intersection",
+      "source": {"distinctive_features": "гравировка наклейка"}, "candidate": {"distinctive_features": "гравировка трещинка"},
+      "expected": {"eligible": true, "score": 56, "level": "medium", "date_difference": 0, "breakdown": {"category": 30, "date": 20, "place": 0, "keywords": 5, "color": 0, "brand": 0, "features": 1}, "reason_features": ["category", "date", "keywords", "features"]},
+      "manual_calculation": "I1/U3 => keyword5; общий rare1; 30+20+5+1=56"
+    },
+    {
+      "id": "high_threshold70", "label": "Ровно70 — high",
+      "source": {"title": "жетон кошелек", "metro_station_id": 7}, "candidate": {"title": "жетон паспорт", "metro_station_id": 7},
+      "expected": {"eligible": true, "score": 70, "level": "high", "date_difference": 0, "breakdown": {"category": 30, "date": 20, "place": 15, "keywords": 5, "color": 0, "brand": 0, "features": 0}, "reason_features": ["category", "date", "place", "keywords"]},
+      "manual_calculation": "30+20+15+15×1/3=70 >= high70"
+    },
+    {
+      "id": "below_high69", "label": "69 остаётся medium",
+      "source": {"metro_station_id": 7, "brand": "Canon"}, "candidate": {"metro_station_id": 7, "brand": "Canon Camera"},
+      "expected": {"eligible": true, "score": 69, "level": "medium", "date_difference": 0, "breakdown": {"category": 30, "date": 20, "place": 15, "keywords": 0, "color": 0, "brand": 4, "features": 0}, "reason_features": ["category", "date", "place", "brand"]},
+      "manual_calculation": "30+20+15+4=69; 55<=69<70"
+    },
+    {
+      "id": "below_store44", "label": "44 не должно сохраняться",
+      "source": {"brand": "Canon"}, "candidate": {"event_date": "2025-01-24", "brand": "Canon Camera"},
+      "expected": {"eligible": true, "score": 44, "level": "possible", "date_difference": 4, "breakdown": {"category": 30, "date": 10, "place": 0, "keywords": 0, "color": 0, "brand": 4, "features": 0}, "reason_features": ["category", "date", "brand"]},
+      "manual_calculation": "30+10+4=44 < store45"
+    },
+    {
+      "id": "documents_abs60_other_maxima80", "label": "Документы abs60: дата0, остальные максимумы80",
+      "source": {"category_id": 2, "category_slug": "documents", "title": "Рюкзак", "description": "Молния карман", "distinctive_features": "гравировка наклейка трещинка подвеска рисунок", "metro_station_id": 7, "color": "черный", "brand": "Canon"},
+      "candidate": {"category_id": 2, "category_slug": "documents", "event_date": "2025-03-21", "title": "Рюкзак", "description": "Молния карман", "distinctive_features": "гравировка наклейка трещинка подвеска рисунок", "metro_station_id": 7, "color": "черный", "brand": "Canon"},
+      "expected": {"eligible": true, "score": 80, "level": "high", "date_difference": 60, "breakdown": {"category": 30, "date": 0, "place": 15, "keywords": 15, "color": 8, "brand": 7, "features": 5}, "reason_features": ["category", "place", "keywords", "color", "brand", "features"]},
+      "manual_calculation": "30+0+15+15+8+7+5=80; расширенное окно не даёт дополнительные date points"
+    },
+    {
+      "id": "keywords_only_stopwords", "label": "Русские/английские stopwords и короткие слова исключены",
+      "source": {"title": "Я и вы, это для него."}, "candidate": {"title": "THE and was with"},
+      "expected": {"eligible": true, "score": 50, "level": "possible", "date_difference": 0, "breakdown": {"category": 30, "date": 20, "place": 0, "keywords": 0, "color": 0, "brand": 0, "features": 0}, "reason_features": ["category", "date"]},
+      "manual_calculation": "Оба множества пусты; union0 => keyword0, не15"
+    },
+    {
+      "id": "brand_utf8_three_char_substring", "label": "Минимум3 считается в UTF8 символах",
+      "source": {"brand": "Ади"}, "candidate": {"brand": "Адидас"},
+      "expected": {"eligible": true, "score": 54, "level": "possible", "date_difference": 0, "breakdown": {"category": 30, "date": 20, "place": 0, "keywords": 0, "color": 0, "brand": 4, "features": 0}, "reason_features": ["category", "date", "brand"]},
+      "manual_calculation": "Ади содержит3 символа и substring Адидас; 30+20+4=54"
+    }
+  ]
+}
